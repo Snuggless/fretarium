@@ -52,11 +52,14 @@ jobs:
       - name: Verify static artifact
         run: npm run validate:static
 
-      - name: Install Chromium
-        run: npx playwright install --with-deps chromium
+      - name: Install browsers
+        run: npx playwright install --with-deps chromium firefox webkit
 
       - name: End-to-end tests
-        run: npm run e2e -- --project=chromium
+        run: npm run e2e
+
+      - name: Lighthouse budgets
+        run: npm run lighthouse
 
       - name: Upload test evidence
         if: always()
@@ -67,5 +70,6 @@ jobs:
             coverage/
             playwright-report/
             test-results/
+            .lighthouse/
           if-no-files-found: ignore
           retention-days: 14

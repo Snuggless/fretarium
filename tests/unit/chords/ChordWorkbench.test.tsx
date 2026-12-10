@@ -1,0 +1,203 @@
+import { render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { beforeEach, describe, expect, it } from "vitest";
+
+import { AppStateProvider } from "@/components/app/AppStateProvider";
+import { ChordsWorkbench } from "@/components/chords/ChordsWorkbench";
+
+function renderWorkbench() {
+  return render(
+    <AppStateProvider>
+      <ChordsWorkbench />
+    </AppStateProvider>,
+  );
+}
+
+async function waitForHydration() {
+  await waitFor(() =>
+    expect(screen.getByRole("main", { name: "Chords & progressions" })).toHaveAttribute(
+      "data-hydrated",
+      "true",
+    ),
+  );
+}
+
+describe("Chord workbench", () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+  });
+
+  it("offers all roots and qualities, edits order, and persists a selected voicing", async () => {
+    const user = userEvent.setup();
+    renderWorkbench();
+    await waitForHydration();
+
+    expect(screen.getByLabelText("Root").querySelectorAll("option")).toHaveLength(12);
+    expect(screen.getByLabelText("Quality").querySelectorAll("option")).toHaveLength(
+      18,
+    );
+
+    await user.click(screen.getByRole("button", { name: "Add chord" }));
+    const ordered = screen.getByRole("list", {
+      name: "Progression chord order",
+    });
+    expect(within(ordered).getByText("C Major")).toBeInTheDocument();
+    expect(screen.getAllByTestId("voicing-card")).toHaveLength(12);
+    expect(
+      screen.getByText(
+        "Showing 12 of 1430 filtered results from 1430 complete results",
+      ),
+    ).toBeInTheDocument();
+
+    await user.selectOptions(screen.getByLabelText("Difficulty"), "hard");
+    expect(screen.getByText("1 active filter")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Reset filters" }));
+    expect(screen.getByLabelText("Difficulty")).toHaveValue("all");
+
+    await user.click(screen.getByRole("button", { name: "Next page" }));
+    expect(screen.getByText("Page 2 of 120")).toBeInTheDocument();
+    const selectButtons = screen.getAllByRole("button", {
+      name: "Select this voicing",
+    });
+    await user.click(selectButtons[0]!);
+    expect(within(ordered).getByText("Saved voicing")).toBeInTheDocument();
+
+    const nameInput = screen.getByLabelText("Progression name");
+    await user.clear(nameInput);
+    await user.type(nameInput, "Morning shapes");
+    await user.click(screen.getByRole("button", { name: "Save progression" }));
+
+    await waitFor(() => {
+      const raw = window.localStorage.getItem("fretarium:state");
+      expect(raw).not.toBeNull();
+      const persisted = JSON.parse(raw ?? "{}") as {
+        progressions: Array<{
+          name: string;
+          chords: Array<{ selectedVoicingId?: string }>;
+        }>;
+      };
+      expect(persisted.progressions).toHaveLength(1);
+      expect(persisted.progressions[0]?.name).toBe("Morning shapes");
+      expect(persisted.progressions[0]?.chords[0]?.selectedVoicingId).toBeTruthy();
+    });
+
+    await user.click(screen.getByRole("button", { name: "New progression" }));
+    await user.click(screen.getByRole("button", { name: "Open progression" }));
+    expect(
+      within(screen.getByRole("list", { name: "Progression chord order" })).getByText(
+        "Saved voicing",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("renames, reorders, replaces, removes, and confirms deletion inline", async () => {
+    const user = userEvent.setup();
+    renderWorkbench();
+    await waitForHydration();
+
+    await user.click(screen.getByRole("button", { name: "Add chord" }));
+    await user.selectOptions(screen.getByLabelText("Root"), "2");
+    await user.selectOptions(screen.getByLabelText("Quality"), "min");
+    await user.click(screen.getByRole("button", { name: "Add chord" }));
+    const ordered = screen.getByRole("list", {
+      name: "Progression chord order",
+    });
+    expect(within(ordered).getAllByRole("listitem")).toHaveLength(2);
+    await user.click(
+      screen.getByRole("button", { name: "Move chord earlier: D Minor" }),
+    );
+    expect(within(ordered).getAllByRole("listitem")[0]).toHaveTextContent("D Minor");
+
+    await user.selectOptions(screen.getByLabelText("Root"), "4");
+    await user.selectOptions(screen.getByLabelText("Quality"), "7");
+    await user.click(screen.getByRole("button", { name: "Replace selected chord" }));
+    expect(within(ordered).getByText("E Dominant seventh")).toBeInTheDocument();
+    await user.click(
+      screen.getByRole("button", { name: "Remove chord: E Dominant seventh" }),
+    );
+    expect(within(ordered).getAllByRole("listitem")).toHaveLength(1);
+
+    await user.clear(screen.getByLabelText("Progression name"));
+    await user.type(screen.getByLabelText("Progression name"), "First take");
+    await user.click(screen.getByRole("button", { name: "Save progression" }));
+    await user.click(screen.getByRole("button", { name: "New progression" }));
+    await user.click(screen.getByRole("button", { name: "Add chord" }));
+    await user.clear(screen.getByLabelText("Progression name"));
+    await user.type(screen.getByLabelText("Progression name"), "Second take");
+    await user.click(screen.getByRole("button", { name: "Save progression" }));
+
+    const saved = screen.getByRole("list", {
+      name: "Saved progression order",
+    });
+    expect(within(saved).getAllByRole("listitem")).toHaveLength(2);
+    const firstRow = within(saved)
+      .getByRole("heading", { name: "First take" })
+      .closest("li");
+    expect(firstRow).not.toBeNull();
+    await user.click(
+      within(firstRow as HTMLLIElement).getByRole("button", {
+        name: "Rename progression",
+      }),
+    );
+    const renameInput = within(firstRow as HTMLLIElement).getByLabelText(
+      "Saved progression name",
+    );
+    await user.clear(renameInput);
+    await user.type(renameInput, "Final take");
+    await user.click(
+      within(firstRow as HTMLLIElement).getByRole("button", {
+        name: "Save name",
+      }),
+    );
+    expect(
+      within(saved).getByRole("heading", { name: "Final take" }),
+    ).toBeInTheDocument();
+
+    await user.click(
+      screen.getByRole("button", {
+        name: "Move saved progression later: Final take",
+      }),
+    );
+    const reorderedRows = within(saved).getAllByRole("listitem");
+    expect(reorderedRows[0]).toHaveTextContent("Second take");
+    expect(reorderedRows[1]).toHaveTextContent("Final take");
+
+    await user.click(
+      screen.getByRole("button", {
+        name: "Delete progression: Second take",
+      }),
+    );
+    expect(screen.getByText("Delete “Second take” from this browser?")).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Confirm delete" }));
+    await waitFor(() =>
+      expect(
+        within(saved).queryByRole("heading", { name: "Second take" }),
+      ).not.toBeInTheDocument(),
+    );
+  }, 15_000);
+
+  it("fills all three templates from the selected key and labels their roles", async () => {
+    const user = userEvent.setup();
+    renderWorkbench();
+    await waitForHydration();
+
+    const templateSelect = screen.getByLabelText("Template");
+    await user.selectOptions(templateSelect, "I-V-vi-IV");
+    await user.click(screen.getByRole("button", { name: "Use template" }));
+    let ordered = screen.getByRole("list", { name: "Progression chord order" });
+    expect(within(ordered).getAllByRole("listitem")).toHaveLength(4);
+    expect(within(ordered).getByText("Roman numeral: vi")).toBeInTheDocument();
+
+    await user.selectOptions(templateSelect, "ii-V-I");
+    await user.click(screen.getByRole("button", { name: "Use template" }));
+    ordered = screen.getByRole("list", { name: "Progression chord order" });
+    expect(within(ordered).getAllByRole("listitem")).toHaveLength(3);
+
+    await user.selectOptions(templateSelect, "12-bar-blues");
+    await user.click(screen.getByRole("button", { name: "Use template" }));
+    ordered = screen.getByRole("list", { name: "Progression chord order" });
+    expect(within(ordered).getAllByRole("listitem")).toHaveLength(12);
+    expect(within(ordered).getAllByText("C Dominant seventh")).toHaveLength(7);
+    expect(within(ordered).getAllByText("Roman numeral: I7")).toHaveLength(7);
+  });
+});

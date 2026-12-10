@@ -1,0 +1,166 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-10T22:10:03.0558420Z",
+  "title": "Design System: Fretarium",
+  "extensions": {
+    "colorMeta": {
+      "paper": {
+        "role": "neutral",
+        "displayName": "Workshop Paper",
+        "canonical": "#f3ead7",
+        "tonalRamp": [
+          "#2a251e",
+          "#51493b",
+          "#7a6f5b",
+          "#a3967d",
+          "#c9bda6",
+          "#e2d7c3",
+          "#f3ead7",
+          "#fffaf0"
+        ]
+      },
+      "amber": {
+        "role": "primary",
+        "displayName": "Workbench Amber",
+        "canonical": "#b85d08",
+        "tonalRamp": [
+          "#3c1c00",
+          "#5f2b00",
+          "#7c3902",
+          "#9a4d05",
+          "#b85d08",
+          "#d98228",
+          "#edab55",
+          "#f8d6a1"
+        ]
+      },
+      "wood": {
+        "role": "secondary",
+        "displayName": "Walnut",
+        "canonical": "#35271b",
+        "tonalRamp": [
+          "#100c08",
+          "#211911",
+          "#35271b",
+          "#51402d",
+          "#715d43",
+          "#97805f",
+          "#bca987",
+          "#e0d1b5"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Workbench Display",
+        "purpose": "Route and home task headlines."
+      },
+      "body": {
+        "displayName": "Control and Body",
+        "purpose": "All controls, labels, values, and explanatory copy."
+      }
+    },
+    "shadows": [
+      {
+        "name": "material-offset",
+        "value": "18px 24px 36px rgba(33, 24, 15, 0.24)",
+        "purpose": "Lift the physical fretboard material."
+      },
+      {
+        "name": "notice",
+        "value": "8px 10px 20px rgba(30, 22, 14, 0.25)",
+        "purpose": "Separate persistence and update notices from the workbench."
+      }
+    ],
+    "motion": [
+      {
+        "name": "state-standard",
+        "value": "160ms ease-out",
+        "purpose": "Brief control-state feedback only."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "mobile-task-rail",
+        "value": "760px"
+      },
+      {
+        "name": "minimum-supported",
+        "value": "320px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The main progression, save, or recovery action.",
+      "html": "<button class=\"ds-button-primary\">Open workbench</button>",
+      "css": ".ds-button-primary{min-height:44px;padding:10px 16px;border:1px solid #6d3100;border-radius:7px;background:#874000;color:#fff5e6;font:800 16px/1.2 Aptos,system-ui,sans-serif;cursor:pointer}.ds-button-primary:hover{background:#6d3100}.ds-button-primary:focus-visible{outline:3px solid #0b62a1;outline-offset:3px}"
+    },
+    {
+      "name": "Input Field",
+      "kind": "input",
+      "refersTo": "input-default",
+      "description": "A standard name, note, or numeric field.",
+      "html": "<label class=\"ds-field\"><span>Tuning note</span><input value=\"E2\" aria-label=\"Tuning note\"></label>",
+      "css": ".ds-field{display:grid;gap:8px;font:700 12px/1.3 Aptos,system-ui,sans-serif;color:#211c16}.ds-field input{min-height:46px;border:1px solid #aa9777;border-radius:5px;background:#f3ead7;color:#211c16;padding:10px 12px;font:400 16px Aptos,system-ui,sans-serif}.ds-field input:focus-visible{outline:3px solid #0b62a1;outline-offset:3px}"
+    },
+    {
+      "name": "Navigation Rail",
+      "kind": "nav",
+      "refersTo": "navigation",
+      "description": "Desktop and mobile destination navigation.",
+      "html": "<nav class=\"ds-nav\" aria-label=\"Primary\"><a class=\"ds-nav-link\" aria-current=\"page\" href=\"#\">Chords</a><a class=\"ds-nav-link\" href=\"#\">Scales</a></nav>",
+      "css": ".ds-nav{display:flex;gap:2px;border-top:1px solid #aa9777;background:#f3ead7}.ds-nav-link{position:relative;min-height:44px;padding:10px;color:#655844;font:750 13px Aptos,system-ui,sans-serif;text-decoration:none}.ds-nav-link[aria-current=page]{color:#211c16}.ds-nav-link[aria-current=page]:after{content:\"\";position:absolute;left:10px;right:10px;bottom:4px;height:2px;background:#b85d08}"
+    },
+    {
+      "name": "Fretboard Frame",
+      "kind": "custom",
+      "refersTo": "fretboard",
+      "description": "A contained horizontal SVG diagram frame.",
+      "html": "<div class=\"ds-fretboard\"><svg viewBox=\"0 0 440 180\" aria-label=\"Fretboard\"><line x1=\"30\" x2=\"410\" y1=\"30\" y2=\"30\"/><line x1=\"30\" x2=\"410\" y1=\"70\" y2=\"70\"/><line x1=\"30\" x2=\"410\" y1=\"110\" y2=\"110\"/><circle cx=\"170\" cy=\"70\" r=\"15\"/></svg></div>",
+      "css": ".ds-fretboard{overflow-x:auto;border:1px solid #aa9777;border-radius:7px;background:#e6d6ba}.ds-fretboard svg{display:block;min-width:100%}.ds-fretboard line{stroke:#81725a;stroke-width:2}.ds-fretboard circle{fill:#e6a23f;stroke:#211911;stroke-width:4}"
+    },
+    {
+      "name": "Persistence Notice",
+      "kind": "custom",
+      "refersTo": "notice",
+      "description": "An actionable browser-state failure notice.",
+      "html": "<aside class=\"ds-notice\"><div><strong>Data needs attention</strong><p>The session remains usable. Export a copy to keep it.</p></div><button aria-label=\"Dismiss\">×</button></aside>",
+      "css": ".ds-notice{display:flex;justify-content:space-between;gap:16px;padding:16px;border:1px solid #b85d08;border-radius:7px;background:#e6d6ba;color:#211c16;box-shadow:8px 10px 20px rgba(30,22,14,.25);font-family:Aptos,system-ui,sans-serif}.ds-notice p{margin:5px 0 0;color:#655844}.ds-notice button{min-width:44px;min-height:44px;border:1px solid #aa9777;background:#f3ead7;border-radius:5px}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Fretboard Workbench",
+    "overview": "Fretarium is a tactile workbench that borrows paper, walnut, brass, and fret-wire material without sacrificing familiar Operate-mode controls. It is compact, factual, mobile-first, and privacy-led.",
+    "keyCharacteristics": [
+      "Tactile paper and walnut material",
+      "Restrained amber and semantic state color",
+      "One system sans family",
+      "Accessible shared fretboard language",
+      "No remote visual assets or fonts"
+    ],
+    "rules": [
+      {
+        "name": "The Privacy Over Palette Rule",
+        "body": "State and task clarity outrank decorative color.",
+        "section": "colors"
+      },
+      {
+        "name": "The Familiar Control Rule",
+        "body": "Expressive material belongs in the fretboard and composition, not in control lettering.",
+        "section": "typography"
+      }
+    ],
+    "dos": [
+      "Do keep one factual control vocabulary across every tool.",
+      "Do combine text or shape with every important state color."
+    ],
+    "donts": [
+      "Don't add remote fonts, imagery, analytics, or runtime API calls.",
+      "Don't make a static chart interactive unless it owns a real task."
+    ]
+  }
+}

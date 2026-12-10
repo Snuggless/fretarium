@@ -1,6 +1,6 @@
 {
   "name": "fretarium",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
   "description": "Privacy-first, offline guitar theory workbench.",
   "license": "MIT",
@@ -22,8 +22,10 @@
     "test:coverage": "vitest run --coverage",
     "e2e": "playwright test",
     "e2e:headed": "playwright test --headed",
+    "lighthouse": "lhci autorun --config=lighthouserc.cjs",
     "format": "prettier --check .",
     "format:write": "prettier --write .",
+    "icons:generate": "node scripts/generate-icons.mjs",
     "validate:static": "node scripts/verify-static-export.mjs"
   },
   "dependencies": {
@@ -31,12 +33,14 @@
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "workbox-window": "7.4.1",
-    "zod": "4.3.5"
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",
+    "@lhci/cli": "0.17.0",
     "@playwright/test": "1.65.2",
     "@tailwindcss/postcss": "4.3.5",
+    "@testing-library/dom": "10.4.2",
     "@testing-library/jest-dom": "6.9.1",
     "@testing-library/react": "16.3.3",
     "@testing-library/user-event": "14.6.1",
@@ -51,6 +55,7 @@
     "jsdom": "28.1.0",
     "playwright": "1.65.2",
     "prettier": "3.10.2",
+    "sharp": "0.35.6",
     "tailwindcss": "4.3.5",
     "typescript": "npm:@typescript/typescript6@6.0.2",
     "vite": "8.4.2",

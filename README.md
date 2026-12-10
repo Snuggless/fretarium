@@ -24,6 +24,14 @@ The v1 product includes:
 - Validated JSON import/export and versioned local-only persistence
 - Offline PWA behavior under a GitHub Pages sub-path
 
+## Screenshots
+
+![Fretarium workbench on desktop](docs/images/fretarium-home-desktop.png)
+
+![Fretarium workbench on a phone](docs/images/fretarium-home-mobile.png)
+
+![Fretarium note trainer in dark mode](docs/images/fretarium-trainer-mobile-dark.png)
+
 ## Privacy
 
 Fretarium has no backend, account, analytics, cookie, telemetry, advertising,
@@ -73,6 +81,7 @@ npm run preview
 | `npm run build`           | Root static export and postbuild validation     |
 | `npm run build:pages`     | `/fretarium` static export                      |
 | `npm run e2e`             | Playwright browser suites                       |
+| `npm run lighthouse`      | Mobile Lighthouse assertions and reports        |
 | `npm run format`          | Prettier verification                           |
 | `npm run validate:static` | Exported-tree path assertions                   |
 

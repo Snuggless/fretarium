@@ -4,5 +4,6 @@ coverage
 playwright-report
 test-results
 .impeccable
+.lighthouseci
 package-lock.json
 docs/specs

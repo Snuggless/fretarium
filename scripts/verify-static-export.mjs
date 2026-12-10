@@ -6,5 +6,7 @@ const outputDirectory = path.resolve("out");
 const result = await verifyStaticExport(outputDirectory);
 
 console.log(
-  `Verified ${result.fileCount} files for base path ${result.basePath || "(root)"}.`,
+  `Verified ${result.fileCount} files for base path ${
+    result.basePath || "(root)"
+  }; initial JS is ${result.initialJsBytes} bytes compressed.`,
 );

@@ -23,6 +23,8 @@ coverage
 *.lcov
 playwright-report/
 test-results/
+.lighthouse/
+.lighthouseci/
 
 # nyc test coverage
 .nyc_output

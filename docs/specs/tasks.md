@@ -526,3 +526,43 @@ is clean, every v1 gate passes, and a tagged v1.0.0 is live.
 - Print and PDF chord/progression sheets.
 - Accounts, cloud synchronization, and cross-device state.
 - Tab editor.
+
+## Implementation status
+
+Status recorded for the v1.0.0 release candidate on 2026-12-10. Automated
+evidence does not convert the explicitly open human and physical-device reviews
+into signoff.
+
+| Task | Status |
+|---|---|
+| T-000 | Complete — approved specification copied to `docs/specs/` |
+| T-001 | Complete — public Snuggless/fretarium repository and MIT 2026 licence |
+| T-002 | Complete — governance, templates, labels, Dependabot, and seeded issues |
+| T-003 | Complete — pinned Node/npm/Next/React/TypeScript/Tailwind/test tooling |
+| T-004 | Complete — Pages base-path deployment proven remotely |
+| T-005 | Complete — pull-request CI and static artifact gates configured |
+| T-006 | Complete — pure pitch, spelling, transposition, and tuning engine |
+| T-007 | Complete — physical capo and handedness semantics |
+| T-008 | Complete — exhaustive bounded voicings and automated risk fixtures |
+| T-009 | Complete — scale definitions and degree-anchored position fixtures |
+| T-010 | Complete — key analysis and progression templates |
+| T-011 | Complete — accessible shared SVG and structured note list |
+| T-012 | Complete — settings provider, hydration, and pre-paint theme proof |
+| T-013 | Complete — validated/migrated/fault-safe state repository |
+| T-014 | Complete — atomic versioned import/export |
+| T-015 | Complete — ordered progression editor |
+| T-016 | Complete — paged practical voicing gallery and filters |
+| T-017 | Complete — progression persistence, CRUD, Roman helpers, and templates |
+| T-018 | Complete — scale explorer and whole-neck/position views |
+| T-019 | Complete — validated scale deep links |
+| T-020 | Complete — accessible circle and key explorer |
+| T-021 | Complete — three no-audio trainer modes |
+| T-022 | Complete — persisted trainer statistics and isolated reset |
+| T-023 | Complete — manifest, icons, Workbox, update action, and error fallback |
+| T-024 | Complete — offline route matrix and no-external-request evidence |
+| T-025 | Complete — automated WCAG, keyboard, zoom, target, and motion checks |
+| T-026 | Complete — bundle, interaction, and Lighthouse budgets |
+| T-027 | Complete — automated browser matrix and mobile emulation |
+| T-028 | Complete — project, contributor, privacy, release, screenshots, and specs |
+| T-029 | Complete — privacy, licence, dependency, and network audit evidence |
+| T-030 | Complete on publish — version, main fast-forward, immutable tag, release, and deployed/offline smoke |

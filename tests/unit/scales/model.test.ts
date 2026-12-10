@@ -1,0 +1,134 @@
+import { describe, expect, it } from "vitest";
+
+import { buildScaleViewModel, notesWithRootHighlight } from "@/lib/scales-view/model";
+import { SCALE_VIEW_DEFAULTS, type ScaleViewState } from "@/lib/scales-view/query";
+import { DEFAULT_SETTINGS } from "@/lib/state/defaults";
+import { DADGAD_TUNING, SCALE_DEFINITIONS } from "@/lib/theory";
+
+describe("scale explorer view model", () => {
+  it("keeps the approved A minor pentatonic position 1 at frets 5–8", () => {
+    const model = buildScaleViewModel(SCALE_VIEW_DEFAULTS, DEFAULT_SETTINGS);
+    expect(model.ok).toBe(true);
+    if (!model.ok) {
+      throw new Error(model.reason);
+    }
+
+    expect(model.range).toMatchObject({
+      startFret: 5,
+      endFret: 8,
+      anchorFret: 5,
+      clipped: false,
+    });
+    expect(new Set(model.notes.map((note) => note.pitchClass))).toEqual(
+      new Set([9, 0, 2, 4, 7]),
+    );
+    expect(model.notes.every((note) => note.fret >= 5 && note.fret <= 8)).toBe(true);
+    expect(
+      model.notes.some(
+        (note) =>
+          note.stringIndex === 0 &&
+          note.fret === 5 &&
+          note.pitchClass === 9 &&
+          note.isRoot,
+      ),
+    ).toBe(true);
+  });
+
+  it("exposes the same position count as every authored scale definition", () => {
+    for (const definition of SCALE_DEFINITIONS) {
+      const view: ScaleViewState = {
+        ...SCALE_VIEW_DEFAULTS,
+        scaleId: definition.id,
+      };
+      const model = buildScaleViewModel(view, DEFAULT_SETTINGS);
+      expect(model.ok).toBe(true);
+      if (!model.ok) {
+        continue;
+      }
+      expect(model.positions).toHaveLength(
+        definition.positionSystem === "five-box" ? 5 : definition.intervals.length,
+      );
+    }
+  });
+
+  it("adds chromatic outside notes only when requested", () => {
+    const base = buildScaleViewModel(SCALE_VIEW_DEFAULTS, DEFAULT_SETTINGS);
+    const expanded = buildScaleViewModel(
+      { ...SCALE_VIEW_DEFAULTS, showNonScale: true },
+      DEFAULT_SETTINGS,
+    );
+    expect(base.ok && expanded.ok).toBe(true);
+    if (!base.ok || !expanded.ok) {
+      throw new Error("Expected scale positions");
+    }
+
+    expect(expanded.notes.length).toBe(24);
+    expect(expanded.notes.length).toBeGreaterThan(base.notes.length);
+    expect(expanded.notes.some((note) => note.outsideScale)).toBe(true);
+    expect(
+      expanded.notes
+        .filter((note) => note.outsideScale)
+        .every((note) => note.scaleDegree === 0),
+    ).toBe(true);
+  });
+
+  it("can remove visual root state without changing pitch data", () => {
+    const model = buildScaleViewModel(SCALE_VIEW_DEFAULTS, DEFAULT_SETTINGS);
+    expect(model.ok).toBe(true);
+    if (!model.ok) {
+      throw new Error(model.reason);
+    }
+    const notes = notesWithRootHighlight(model.notes, false);
+
+    expect(notes.map((note) => [note.stringIndex, note.fret])).toEqual(
+      model.notes.map((note) => [note.stringIndex, note.fret]),
+    );
+    expect(notes.every((note) => !note.isRoot)).toBe(true);
+  });
+
+  it("recalculates ranges from tuning, capo, and spelling settings", () => {
+    const model = buildScaleViewModel(SCALE_VIEW_DEFAULTS, {
+      ...DEFAULT_SETTINGS,
+      tuning: DADGAD_TUNING,
+      capoFret: 6,
+      accidentalPreference: "flat",
+      handedness: "left",
+    });
+    expect(model.ok).toBe(true);
+    if (!model.ok) {
+      throw new Error(model.reason);
+    }
+
+    expect(model.range).toMatchObject({
+      startFret: 7,
+      endFret: 10,
+      anchorFret: 7,
+    });
+    expect(model.notes.every((note) => note.spelling.accidental !== "sharp")).toBe(
+      true,
+    );
+    expect(model.notes.every((note) => note.fret >= 6)).toBe(true);
+  });
+
+  it("reports a visible clipped range without drawing past fret 24", () => {
+    const view: ScaleViewState = {
+      ...SCALE_VIEW_DEFAULTS,
+      position: 3,
+    };
+    const model = buildScaleViewModel(view, {
+      ...DEFAULT_SETTINGS,
+      capoFret: 8,
+    });
+    expect(model.ok).toBe(true);
+    if (!model.ok) {
+      throw new Error(model.reason);
+    }
+    expect(model.range).toMatchObject({
+      startFret: 22,
+      endFret: 24,
+      requestedEndFret: 25,
+      clipped: true,
+    });
+    expect(model.notes.every((note) => note.fret <= 24)).toBe(true);
+  });
+});
