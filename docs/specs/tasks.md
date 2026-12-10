@@ -1,0 +1,528 @@
+---
+post_title: "Fretarium v1 implementation task plan"
+author1: "Snuggless"
+post_slug: "fretarium-v1-tasks"
+microsoft_alias: "n/a"
+featured_image: ""
+categories:
+  - "software"
+tags:
+  - "tasks"
+  - "traceability"
+  - "guitar"
+ai_note: "Drafted with GitHub Copilot from the approved planning brief."
+summary: "Dependency-aware implementation backlog for Fretarium v1."
+post_date: "2026-12-10"
+---
+
+## How to use this backlog
+
+Tasks are ordered by dependency, not by team preference. Each phase has an
+acceptance gate. A task is complete only when its expected outcome and
+verification evidence pass. No task below authorizes work before the plan is
+approved; this document is the future implementation sequence.
+
+IDs in the "Requirement IDs" line point to `requirements.md`. The risk flag
+marks work that must stop and produce a decision or evidence fixture before
+dependent work continues.
+
+## Phase 0 - Specification gate
+
+**Phase acceptance.** Fretarium is the approved name, the three specification
+documents are approved, and the user has accepted or changed the documented
+defaults.
+
+### T-000 - Approving the specification
+
+- **Description:** Review and approve `requirements.md`, `design.md`, and this
+  task plan. Record decisions for string count, voicing/playability, scale
+  positions, plan location, and custom-domain scope.
+- **Expected outcome:** An approved plan baseline is committed before any
+  application repository is created.
+- **Dependencies:** Name availability screen; user review.
+- **Requirement IDs:** BRD-001 and every requirement through release coverage.
+- **Verification:** Approval record identifies the exact specification version.
+- **Risk:** Scope lock.
+
+## Phase 1 - Repository and open-source scaffolding
+
+**Phase acceptance.** The public repository contains legal/community scaffolding,
+reproducible npm tooling, and passing contribution checks.
+
+### T-001 - Creating the public repository
+
+- **Description:** Create public `Snuggless/fretarium`; add MIT `LICENSE` dated
+  2026 and configure the default branch and repository ownership.
+- **Expected outcome:** The approved empty repository exists with correct
+  identity and licensing.
+- **Dependencies:** T-000.
+- **Requirement IDs:** BRD-001, OSS-001, OSS-002.
+- **Verification:** Public visibility, owner, slug, branch, and `LICENSE`
+  content are inspected.
+
+### T-002 - Adding community governance
+
+- **Description:** Add README skeleton, CONTRIBUTING, Contributor Covenant CODE
+  OF CONDUCT, SECURITY, and CHANGELOG; add issue, PR, CODEOWNERS, labels, and
+  `good first issue` seeds; configure Dependabot.
+- **Expected outcome:** A contributor can report work, open a secure PR, and
+  find an appropriately labelled small task without maintainer guesswork.
+- **Dependencies:** T-001.
+- **Requirement IDs:** OSS-003, OSS-004, OSS-005, OSS-007, OSS-008, OSS-009,
+  OSS-010, PRV-003, DOC-001.
+- **Verification:** Template smoke test, label audit, link audit, and licence
+  audit.
+
+### T-003 - Bootstrapping tooling and quality gates
+
+- **Description:** Initialize the npm project with the approved App Router,
+  strict TypeScript, Tailwind, EditorConfig, ESLint, Prettier, `.gitignore`,
+  `.nvmrc`, `engines`, `packageManager`, lockfile, and scripts.
+- **Expected outcome:** A fresh clone installs reproducibly and exposes named
+  scripts for every CI action.
+- **Dependencies:** T-001.
+- **Requirement IDs:** OSS-006, OSS-007, ARC-001, ARC-002, ARC-003, ARC-006,
+  I18N-001.
+- **Verification:** Clean install, lint, type-check, and empty baseline test.
+
+## Phase 2 - Static Pages deployment and CI
+
+**Phase acceptance.** A hello-world release is deployed below `/fretarium/`;
+assets, links, and workflows prove the hosting model before feature work.
+
+### T-004 - Deploying the static hello-world proof
+
+- **Description:** Add the Next.js static export configuration, build-time base
+  path helper, trailing slash behavior, unoptimized images, `.nojekyll`,
+  hello-world page, and official Pages deploy workflow.
+- **Expected outcome:** `snuggless.github.io/fretarium/` serves a static page
+  whose page, chunk, stylesheet, and future public-asset URLs all work below
+  the base path.
+- **Dependencies:** T-003.
+- **Requirement IDs:** ARC-004, ARC-005, ARC-006, ARC-007, ARC-008, ARC-011,
+  ARC-012.
+- **Verification:** Local root build, local sub-path build, deployed smoke test,
+  and generated-tree assertions.
+- **Risk:** **High - Pages base path.** Stop all dependent UI work if the
+  deployed URL or asset requests are incorrect.
+
+### T-005 - Establishing pull-request CI
+
+- **Description:** Add PR CI for lint, type-check, Vitest, static export, export
+  path assertions, and initial Playwright; upload artifacts and keep permissions
+  minimal.
+- **Expected outcome:** An invalid type, lint, test, export, or browser path
+  cannot merge without visible evidence.
+- **Dependencies:** T-003, T-004.
+- **Requirement IDs:** ARC-009, ARC-010.
+- **Verification:** Intentional branch checks for one passing and one failing
+  run; Playwright executes against `out`.
+
+## Phase 3 - Pure theory engine and risk gates
+
+**Phase acceptance.** Pitch, tuning, voicing, positions, and key behavior pass
+golden and negative unit tests with no React/browser dependency.
+
+### T-006 - Implementing pitch, intervals, spelling, and tuning
+
+- **Description:** Implement pitch-class arithmetic, note parsing and spelling,
+  intervals, transposition, note-at-fret, standard/preset tuning, and validated
+  custom six-string tuning.
+- **Expected outcome:** All downstream features consume one framework-free
+  theory model and receive identical tuning-aware note results.
+- **Dependencies:** T-003, T-005.
+- **Requirement IDs:** ARC-003, THY-001, THY-002, THY-003, THY-004.
+- **Verification:** Vitest golden, malformed input, enharmonic, octave-wrap, and
+  mutation-safety tests.
+
+### T-007 - Applying capo and handedness semantics
+
+- **Description:** Add capo-aware physical fret/sounding pitch calculation and
+  establish a data-preserving visual handedness transform.
+- **Expected outcome:** A capo changes sounding pitches without changing stored
+  tuning, and handedness changes presentation only.
+- **Dependencies:** T-006.
+- **Requirement IDs:** THY-005, THY-006.
+- **Verification:** Standard, capo 2, capo 12, and alternate-tuning fixtures.
+
+### T-008 - Proving and implementing chord qualities and voicings
+
+- **Description:** Author the approved chord interval catalog, implement
+  exhaustive bounded candidate search, fingering/barre solving, structural
+  deduplication, stable difficulty ordering, and theoretical validation.
+- **Expected outcome:** Every voicing accepted by the bounded playability rules
+  is returned, all required tones are present, and no copied shape dataset is
+  used.
+- **Dependencies:** T-006, T-007.
+- **Requirement IDs:** CHD-001, CHD-003, CHD-004, CHD-005, CHD-006, CHD-007,
+  CHD-008, CHD-015.
+- **Verification:** Voicing fixture report, negative constraints, result
+  counts, ordering snapshot, 50 ms target benchmark, and mutation tests.
+- **Risk:** **High - fingering quality.** A musician reviews the report before
+  any voicing UI is created.
+
+### T-009 - Implementing scale definitions and position generation
+
+- **Description:** Author scale interval definitions and implement whole-neck
+  derivation, five-box parent-pentatonic positions, six-note positions, and
+  seven-note degree-anchored windows.
+- **Expected outcome:** The generator returns deterministic, clipped physical
+  fret ranges for standard, alternate, and capo tunings.
+- **Dependencies:** T-006, T-007.
+- **Requirement IDs:** SCA-001, SCA-004, SCA-005, SCA-006, SCA-007, SCA-009.
+- **Verification:** A minor pentatonic frets 5-8, tuning/capo fixtures, count
+  tests, and clipping tests.
+- **Risk:** **High - position semantics.** Musician review is a gate for UI
+  work.
+
+### T-010 - Implementing key analysis
+
+- **Description:** Generate circle ordering, key signatures, relative keys,
+  scale-degree chords, Roman numerals, and progression template chords.
+- **Expected outcome:** Chord templates, circle, and scale links share one
+  key-analysis model.
+- **Dependencies:** T-006, T-008, T-009.
+- **Requirement IDs:** CHD-013, CHD-014, KEY-001, KEY-002, KEY-003, KEY-005.
+- **Verification:** All twelve major/minor cases, enharmonic spelling, and
+  template expansion fixtures.
+
+## Phase 4 - Shared fretboard and app foundation
+
+**Phase acceptance.** The shared SVG renderer is semantically equivalent to its
+data and all future views can consume it without repeated diagram logic.
+
+### T-011 - Building the accessible fretboard renderer
+
+- **Description:** Implement the responsive SVG component, configurable range,
+  string array, markers, labels, root/selected/correct/incorrect/muted states,
+  handedness, and structured note-list equivalent.
+- **Expected outcome:** Chords, scales, and trainer can display one validated
+  visual model with consistent mobile and screen-reader behavior.
+- **Dependencies:** T-006, T-007.
+- **Requirement IDs:** FRT-001, FRT-002, FRT-003, FRT-004, FRT-005, FRT-006,
+  A11Y-003, A11Y-004.
+- **Verification:** Semantic component tests, Axe, snapshots in dark/light,
+  left-hand comparison, and 320-pixel overflow check.
+
+### T-012 - Proving settings, theme, and hydration behavior
+
+- **Description:** Implement the deterministic app shell, global settings
+  contract, client provider, pre-paint theme bootstrap, and post-hydration state
+  adoption without using browser-only values in SSR output.
+- **Expected outcome:** Stored dark/light/system settings hydrate without a
+  console mismatch or visible incorrect-theme frame.
+- **Dependencies:** T-003, T-006.
+- **Requirement IDs:** DAT-001, DAT-004, THM-001, THM-002.
+- **Verification:** Stored/system/corrupt/denied-storage matrix and visual
+  Playwright hydration check.
+- **Risk:** **High - hydration/local storage.** Prove this harness before the
+  feature providers depend on it.
+
+## Phase 5 - Persistence and data safety
+
+**Phase acceptance.** Browser state is validated, migrated, exported, imported,
+and safely degraded across denied, corrupt, or full storage conditions.
+
+### T-013 - Implementing the versioned state repository
+
+- **Description:** Add the `fretarium:state` envelope, complete guards, known
+  migrations, safe synchronous save, and clear error results.
+- **Expected outcome:** Valid data hydrates and saves; corrupt, unavailable, or
+  future data is never silently replaced.
+- **Dependencies:** T-012.
+- **Requirement IDs:** DAT-002, DAT-003, DAT-005, ERR-001.
+- **Verification:** Version, malformed, denied, quota, and future-schema
+  fixtures.
+
+### T-014 - Implementing JSON export and import
+
+- **Description:** Generate a versioned JSON download and parse imports with
+  byte, record, enum, range, duplicate, and unknown-schema checks before one
+  atomic state replacement.
+- **Expected outcome:** Valid data round-trips and invalid data preserves the
+  current state with field-specific messages.
+- **Dependencies:** T-013.
+- **Requirement IDs:** DAT-006, DAT-007, DAT-008, DAT-009.
+- **Verification:** Round-trip download, large payload, malformed JSON,
+  unknown fields, duplicate IDs, and atomic no-change tests.
+
+## Phase 6 - Chords and progressions
+
+**Phase acceptance.** A user can construct a progression, examine every accepted
+voicing, persist choices, use templates, and reopen the same state.
+
+### T-015 - Building the progression editor
+
+- **Description:** Implement root/quality controls and ordered chord append,
+  replace, remove, and reorder behavior with an empty-state and validation copy.
+- **Expected outcome:** The user can create a valid in-memory progression without
+  presentation-specific voicing logic.
+- **Dependencies:** T-011, T-012, T-013, T-008.
+- **Requirement IDs:** CHD-001, CHD-002, CHD-013.
+- **Verification:** Keyboard, pointer, and screen-reader component/e2e flows.
+
+### T-016 - Building the voicing gallery and filters
+
+- **Description:** Display generated complete voicing results in virtualized or
+  paged cards with finger, barre, open, mute, neck region, and difficulty
+  filters; preserve unfiltered count and show no-results actions.
+- **Expected outcome:** Every generated shape is reachable and the user can
+  select a stable voicing without blocking the page.
+- **Dependencies:** T-008, T-011, T-015.
+- **Requirement IDs:** CHD-004, CHD-005, CHD-006, CHD-007, CHD-008, CHD-009,
+  CHD-010.
+- **Verification:** Result identity, filters, pagination/virtualization,
+  impossible result state, and voicing benchmark e2e.
+
+### T-017 - Completing progression persistence and helpers
+
+- **Description:** Add saved progression list/name/rename/reorder/delete/reopen,
+  selected voicing snapshots, Roman-numeral view, and key/template helpers.
+- **Expected outcome:** Saved progression behavior survives refresh, export,
+  import, tuning changes, and template use without losing selected shapes.
+- **Dependencies:** T-013, T-014, T-015, T-016, T-010.
+- **Requirement IDs:** CHD-011, CHD-012, CHD-013, CHD-014.
+- **Verification:** CRUD e2e, persistence refresh, delete confirmation,
+  template expansion, and Roman numeral matrix.
+
+## Phase 7 - Scales and positions
+
+**Phase acceptance.** Every v1 scale is available across whole-neck and
+numbered-position views and shareable with validation-safe URLs.
+
+### T-018 - Building the scale explorer
+
+- **Description:** Implement scale/root/spelling flow, descriptions, whole-neck
+  and position selectors, label modes, root highlighting, and non-scale toggle.
+- **Expected outcome:** A user can move among all required scales while tuning,
+  capo, handedness, and labels stay synchronized.
+- **Dependencies:** T-009, T-011, T-012, T-013.
+- **Requirement IDs:** SCA-001, SCA-002, SCA-003, SCA-008, SCA-009.
+- **Verification:** Scale catalog, mobile view switching, note-list semantic
+  output, and setting synchronization e2e.
+
+### T-019 - Adding scale deep links
+
+- **Description:** Parse and serialize a validated query for scale, root, view,
+  position, and label state under the base path; surface invalid values without
+  evaluating raw input.
+- **Expected outcome:** A shared scale view restores consistently from a static
+  Pages URL and never corrupts settings or stored data.
+- **Dependencies:** T-018, T-004.
+- **Requirement IDs:** SCA-010, SCA-011.
+- **Verification:** Valid round trip, invalid enum/range, extra values, and
+  static sub-path e2e.
+
+## Phase 8 - Circle of fifths and key explorer
+
+**Phase acceptance.** Selecting a key produces correct theory and links to
+chord/progression and scale workflows.
+
+### T-020 - Building the circle and key explorer
+
+- **Description:** Render the interactive key circle, key signature, relative
+  key, diatonic Roman numeral table, and destination links to templates and
+  scales.
+- **Expected outcome:** The key explorer is keyboard-accessible and uses only
+  the shared key-analysis model.
+- **Dependencies:** T-010, T-012, T-017, T-019.
+- **Requirement IDs:** KEY-001, KEY-002, KEY-003, KEY-004, KEY-005.
+- **Verification:** All-key theory integration, keyboard ring navigation, and
+  destination-route e2e.
+
+## Phase 9 - Fretboard trainer
+
+**Phase acceptance.** All three no-audio practice modes work by keyboard and
+pointer and maintain correct local statistics.
+
+### T-021 - Implementing trainer modes
+
+- **Description:** Add string/note/all-instance selection generation, configurable
+  string/fret/accidental controls, answer feedback, and fretboard interactions.
+- **Expected outcome:** Each mode has unambiguous targets and accepts all and
+  only the required physical positions.
+- **Dependencies:** T-006, T-011, T-012.
+- **Requirement IDs:** TRN-001, TRN-002, TRN-003, TRN-006.
+- **Verification:** Keyboard-only completion, all-instance fixtures, no-audio
+  execution, and deterministic seed tests.
+
+### T-022 - Completing trainer statistics
+
+- **Description:** Record attempts, correct answers, current/best streak, rates,
+  local persistence, and confirmed trainer-only reset.
+- **Expected outcome:** Refreshing preserves cumulative statistics and reset
+  cannot delete progressions or settings.
+- **Dependencies:** T-013, T-014, T-021.
+- **Requirement IDs:** TRN-004, TRN-005, TRN-007.
+- **Verification:** Attempt sequence, refresh, export/import, and reset-isolation
+  e2e.
+
+## Phase 10 - PWA and offline
+
+**Phase acceptance.** The installed app's complete v1 route set is usable offline
+under the Pages sub-path and updates are explicitly user-controlled.
+
+### T-023 - Generating manifest and Workbox service worker
+
+- **Description:** Add original install icons, base-path-aware manifest
+  generation, Workbox postbuild generation, registration, and update UI.
+- **Expected outcome:** The final `out` contains a valid manifest and same-scope
+  service worker with a revised precache of all required assets.
+- **Dependencies:** T-004, T-005, and at least T-015, T-018, T-020, T-021 routes.
+- **Requirement IDs:** PWA-001, PWA-002, PWA-004, PWA-005, PWA-006.
+- **Verification:** Build artifact assertions, manifest parser, registration
+  scope, no external cache target, and update simulation.
+- **Risk:** **High - service worker sub-path.** No release gate can waive
+  offline deployment evidence.
+
+### T-024 - Verifying first-load and offline behavior
+
+- **Description:** Add Playwright tests that wait for control, move offline,
+  reload each v1 route, use local functionality, and audit all network requests.
+- **Expected outcome:** Fretarium remains fully usable after first online load
+  and an uncached/failing PWA capability never breaks online operation.
+- **Dependencies:** T-023 and all v1 route tasks.
+- **Requirement IDs:** PWA-003, PWA-005, PWA-006, PRV-001, PRV-002.
+- **Verification:** Offline route matrix, external request failure, and
+  registration-failure test.
+
+## Phase 11 - Accessibility, performance, and compatibility
+
+**Phase acceptance.** All quality budgets pass on the complete, production-like
+Pages build in automated and documented manual checks.
+
+### T-025 - Completing the accessibility pass
+
+- **Description:** Run keyboard, focus, accessible-name, structured diagram,
+  color-independent-state, contrast, reduced-motion, and touch-target reviews
+  across every route and state.
+- **Expected outcome:** WCAG 2.2 AA issues found by automated and manual checks
+  are fixed in components or shared tokens.
+- **Dependencies:** T-011, T-015 through T-024.
+- **Requirement IDs:** FRT-003, FRT-005, A11Y-001, A11Y-002, A11Y-003,
+  A11Y-004, A11Y-005, UX-001, UX-002, UX-003.
+- **Verification:** Axe in both themes, keyboard e2e, manual screen-reader
+  checklist, 200% zoom, reduced motion, and 320-pixel checks.
+
+### T-026 - Meeting performance and Lighthouse budgets
+
+- **Description:** Split route features, inspect bundle composition, measure
+  voicing interactions, optimize static assets, and run mobile Lighthouse
+  against the deployed release candidate.
+- **Expected outcome:** Initial JS is at most 250 kB compressed and all four
+  Lighthouse categories score 90+, with the stated LCP/INP/CLS limits.
+- **Dependencies:** T-024, T-025.
+- **Requirement IDs:** PERF-001, PERF-002, PERF-003.
+- **Verification:** Bundle report, browser metrics, and preserved Lighthouse
+  artifacts in the release evidence.
+
+### T-027 - Completing browser and mobile compatibility
+
+- **Description:** Test latest-two Chrome, Edge, Firefox, iOS Safari/WebKit, and
+  Android Chrome workflows, with phone-held fretboard scrolling and zoom.
+- **Expected outcome:** No browser-specific crash, unusable input, hidden
+  control, persistence break, or service-worker scope failure remains.
+- **Dependencies:** T-024, T-025, T-026.
+- **Requirement IDs:** BRS-001, UX-001, UX-002, UX-003.
+- **Verification:** Playwright/browser matrix and recorded manual iOS/Android
+  smoke evidence.
+
+## Phase 12 - Documentation, privacy review, and release
+
+**Phase acceptance.** The public docs match behavior, the privacy/license audit
+is clean, every v1 gate passes, and a tagged v1.0.0 is live.
+
+### T-028 - Finalizing project and user documentation
+
+- **Description:** Replace README skeleton with what/why, demo, screenshots,
+  complete features, quick start, scripts, stack, roadmap/Later, privacy,
+  browser matrix, and licence. Move approved planning artifacts to
+  `docs/specs/`; complete contribution/release security guidance.
+- **Expected outcome:** Users and contributors can understand, run, validate, and
+  safely extend the app without inferring undocumented behavior.
+- **Dependencies:** T-002, T-025, T-026, T-027.
+- **Requirement IDs:** OSS-003, OSS-007, OSS-008, OSS-009, OSS-010, DAT-009,
+  PRV-003, I18N-001, DOC-001.
+- **Verification:** Fresh-clone quick start, broken-link check, spec/doco diff,
+  screenshot update, and peer documentation review.
+
+### T-029 - Auditing privacy and third-party assets
+
+- **Description:** Inspect dependencies, browser requests, cookies, storage,
+  fonts, images, icons, copied text, and build outputs for tracking, external
+  calls, secrets, or incompatible licences.
+- **Expected outcome:** The release sends no application data or external
+  runtime requests and every distributable asset is attributable.
+- **Dependencies:** T-024, T-028.
+- **Requirement IDs:** OSS-009, OSS-010, PRV-001, PRV-002, PRV-003, PWA-006.
+- **Verification:** Dependency/source audit, blocked-origin Playwright pass,
+  cookie inspection, secret scan, and attribution review.
+
+### T-030 - Releasing v1.0.0
+
+- **Description:** Run the complete acceptance matrix, update CHANGELOG and
+  version, tag the exact build, deploy Pages from `main`, and publish release
+  notes with the verified demo URL and spec links.
+- **Expected outcome:** A reproducible tagged `v1.0.0` is live with no unresolved
+  release-gate failure and the project roadmap identifies Later work only.
+- **Dependencies:** T-001 through T-029.
+- **Requirement IDs:** ARC-011, REL-001, and all prior requirements as release
+  gates.
+- **Verification:** Immutable tag, clean CI, deployed smoke/offline test,
+  Lighthouse reports, changelog/version match, and maintainer sign-off.
+
+## Cross-phase risk gates
+
+| Gate | Owner evidence | Blocks |
+|---|---|---|
+| RG-001 Pages path | T-004 deployed artifact and URL request list | All route work |
+| RG-002 Voicing quality | T-008 fixture report and musician review | T-016 |
+| RG-003 Scale positions | T-009 fixtures and musician review | T-018 |
+| RG-004 Hydration/theme | T-012 storage/theme Playwright matrix | Feature providers using persistence |
+| RG-005 Offline PWA | T-024 offline route matrix under `/fretarium/` | T-030 |
+| RG-006 Accessibility | T-025 WCAG 2.2 AA evidence | T-030 |
+| RG-007 Performance | T-026 budgets and Lighthouse report | T-030 |
+
+## Requirement-to-task traceability index
+
+| Requirement group | Primary task IDs |
+|---|---|
+| BRD-001, OSS-001 through OSS-010 | T-000, T-001, T-002, T-028, T-029 |
+| ARC-001 through ARC-003, ARC-006, I18N-001 | T-003 |
+| ARC-004 through ARC-008, ARC-011 through ARC-012 | T-004 |
+| ARC-009 through ARC-010 | T-005 |
+| THY-001 through THY-004 | T-006 |
+| THY-005 through THY-006 | T-007 |
+| CHD-001, CHD-003 through CHD-008, CHD-015 | T-008, T-016 |
+| CHD-002, CHD-009 through CHD-014 | T-015, T-016, T-017 |
+| SCA-001, SCA-004 through SCA-007, SCA-009 | T-009, T-018 |
+| SCA-002, SCA-003, SCA-008 | T-018 |
+| SCA-010 through SCA-011 | T-019 |
+| FRT-001 through FRT-006 | T-011 |
+| KEY-001 through KEY-005 | T-010, T-020 |
+| DAT-001 through DAT-005 | T-012, T-013 |
+| DAT-006 through DAT-009 | T-014, T-028 |
+| THM-001 through THM-002 | T-012 |
+| TRN-001 through TRN-003, TRN-006 | T-021 |
+| TRN-004 through TRN-005, TRN-007 | T-022 |
+| PWA-001, PWA-002, PWA-004 through PWA-006 | T-023 |
+| PWA-003, PWA-005, PWA-006 | T-024 |
+| A11Y-001 through A11Y-005, UX-001 through UX-003 | T-011, T-025, T-027 |
+| PERF-001 through PERF-003 | T-026 |
+| BRS-001 | T-027 |
+| PRV-001 through PRV-003 | T-024, T-028, T-029 |
+| ERR-001 | T-013 |
+| DOC-001 | T-002, T-028 |
+| REL-001 | T-030 |
+
+## Later backlog
+
+- 7/8-string product settings and richer position generation if core support is
+  insufficient.
+- Microphone tuner and pitch recognition.
+- Metronome and rhythm practice.
+- Chord/scale audio playback.
+- Backing tracks.
+- Print and PDF chord/progression sheets.
+- Accounts, cloud synchronization, and cross-device state.
+- Tab editor.

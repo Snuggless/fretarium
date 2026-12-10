@@ -1,0 +1,1067 @@
+---
+post_title: "Fretarium v1 technical design"
+author1: "Snuggless"
+post_slug: "fretarium-v1-technical-design"
+microsoft_alias: "n/a"
+featured_image: ""
+categories:
+  - "software"
+tags:
+  - "architecture"
+  - "nextjs"
+  - "guitar"
+ai_note: "Drafted with GitHub Copilot from the approved planning brief."
+summary: "Architecture, data contracts, algorithms, risks, and validation for Fretarium v1."
+post_date: "2026-12-10"
+---
+
+## Design status
+
+This document is a proposed implementation design for Fretarium. It contains
+no application code and does not create the repository. Implementation requires
+separate approval of this plan.
+
+**Confidence: 84% (medium).** The plan uses explicit proof-of-concept gates
+because generated fingering quality, scale-position geometry, service-worker
+scope, and no-flash persistence cannot be established by type-level design
+alone.
+
+## Goals
+
+- Keep music theory deterministic, pure, and independently testable.
+- Provide one accessible fretboard renderer for all feature surfaces.
+- Build a fully static GitHub Pages site with no application backend.
+- Keep saved data and all runtime behavior local to the user's browser.
+- Make a GitHub Pages sub-path deployment a day-one constraint, not a release
+  cleanup item.
+- Give contributors a small, documented module boundary and traceable tests.
+
+## Non-goals
+
+- Audio, microphone, metronome, recording, playback, or backing-track support.
+- Accounts, cloud synchronization, collaboration, or cross-device state.
+- Server routes, request-time rendering, and hosted databases.
+- 7/8-string product settings in v1.
+- Localization in v1; only source-string centralization is required.
+- Copied chord-shape libraries or copyrighted chart collections.
+
+## Planning-time toolchain baseline
+
+The npm registry and Node release endpoint were checked on 2026-12-10. The first
+implementation task shall verify compatibility again, update versions if a
+security release exists, and lock the result in `package-lock.json`.
+
+| Tool | Planning baseline | Use |
+|---|---|---|
+| Node.js | 26.15.0 LTS | `.nvmrc`, CI, local engines |
+| npm | 12.2.3 | `packageManager`, lockfile |
+| Next.js | 16.5.1 | Static App Router application |
+| React | 19.3.1 | UI runtime |
+| TypeScript | 7.0.2 | Strict application and tests |
+| Tailwind CSS | 4.3.5 | Utility styling and design tokens |
+| Vitest | 5.1.2 | Pure theory and component tests |
+| Testing Library | 16.3.3 | User-oriented component tests |
+| Playwright | 1.65.2 | Browser, mobile, and offline e2e |
+| Workbox | 7.4.1 | Build-time precache and update lifecycle |
+| Axe Playwright | 4.14.1 | Automated accessibility checks |
+| ESLint / Prettier | 10.16.0 / 3.10.2 | Static checks and formatting |
+
+## Architecture overview
+
+```mermaid
+graph LR
+  U[User] --> P[Static Next.js pages]
+  P --> R[React feature components]
+  R --> F[Shared fretboard SVG]
+  R --> S[Client state stores]
+  R --> T[Framework-free lib/theory]
+  S --> V[Validated browser repository]
+  V --> LS[localStorage]
+  B[Static build] --> O[out directory]
+  O --> G[GitHub Pages]
+  O --> W[Generated Workbox service worker]
+  W --> C[Browser cache]
+  C --> P
+```
+
+The browser UI is the composition layer. It calls pure theory functions and
+updates validated local state. Nothing in `lib/theory` imports React, browser
+APIs, URL APIs, storage, or service-worker APIs. Storage and URL adapters are
+client-side infrastructure and expose typed results to the UI.
+
+GitHub Pages receives only the `out` directory. There is no Next.js server and
+no origin that can receive user progression or trainer data.
+
+## Source organization
+
+```text
+app/
+  layout.tsx
+  page.tsx
+  chords/page.tsx
+  scales/page.tsx
+  trainer/page.tsx
+  circle/page.tsx
+  settings/page.tsx
+components/
+  app/
+  fretboard/
+  chords/
+  scales/
+  trainer/
+  key-explorer/
+lib/
+  theory/
+    pitch.ts
+    tuning.ts
+    chords.ts
+    voicings.ts
+    scales.ts
+    positions.ts
+    keys.ts
+  state/
+  storage/
+  pwa/
+  strings/
+scripts/
+  finalize-static-export.mjs
+public/
+  icons/
+tests/
+  unit/
+  e2e/
+docs/specs/
+  requirements.md
+  design.md
+  tasks.md
+```
+
+This layout is a design boundary rather than a requirement to create every file
+on day one. Co-located component tests are allowed if the project convention
+settles that way.
+
+## Static Next.js and GitHub Pages design
+
+### Configuration
+
+The static configuration concept is:
+
+```ts
+const rawBasePath = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
+const basePath =
+  rawBasePath === "/" ? "" : `/${rawBasePath.replace(/^\/|\/$/g, "")}`;
+
+const nextConfig = {
+  output: "export",
+  basePath,
+  assetPrefix: basePath,
+  trailingSlash: true,
+  images: { unoptimized: true },
+} satisfies NextConfig;
+```
+
+The local environment uses an empty base path. The Pages workflow sets
+`NEXT_PUBLIC_BASE_PATH=/fretarium`. Every build-time helper normalizes and
+validates this value; a runtime environment variable is not supported because
+the exported files are immutable.
+
+The design bans:
+
+- Route handlers under `app/api`
+- `middleware.ts`
+- Server actions or server-only request APIs
+- ISR, dynamic route parameters, rewrites, and redirects
+- Next image optimization endpoints
+- Runtime calls to a Next.js deployment
+
+Route navigation uses Next.js `Link`. URLs for public files are produced by a
+single `assetPath()` helper, not string concatenation spread across components.
+
+### Pages export and deployment
+
+The static build performs:
+
+1. `next build` with `output: 'export'`.
+2. Validation that `out/fretarium` is not accidentally nested when the
+   `basePath` is already reflected in emitted URL references.
+3. Generation of a base-path-aware manifest and Workbox service worker inside
+   `out`.
+4. Verification that `out/.nojekyll` exists.
+5. Verification that HTML and JavaScript contain no root-relative
+   `/static`, `/_next`, `/icons`, or `/sw.js` references.
+6. Upload of the entire `out` directory.
+
+The PR CI workflow runs checkout, setup-node, dependency install, lint,
+type-check, unit test with coverage, static build, static artifact validation,
+and Playwright. The `main` deploy workflow additionally uses
+`actions/configure-pages`, `actions/upload-pages-artifact`, and
+`actions/deploy-pages` with least-privilege permissions.
+
+## Domain model
+
+### Pitch, tuning, and key types
+
+```ts
+type PitchClass = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11;
+type Accidental = "natural" | "sharp" | "flat";
+type Letter = "A" | "B" | "C" | "D" | "E" | "F" | "G";
+
+interface Note {
+  letter: Letter;
+  accidental: Accidental;
+  octave?: number;
+}
+
+interface NoteEvent {
+  pitchClass: PitchClass;
+  octave?: number;
+  spelling: Note;
+}
+
+interface Tuning {
+  id: string;
+  label: string;
+  strings: readonly NoteEvent[]; // physical low string first
+}
+
+interface AppSettings {
+  tuning: Tuning;
+  capoFret: number;
+  handedness: "right" | "left";
+  accidentalPreference: "sharp" | "flat";
+  theme: "system" | "light" | "dark";
+}
+```
+
+Pitch-class arithmetic never depends on spelling. Spelling is a separate
+projection chosen from a key context or accidental preference. This separation
+prevents B-sharp and C-flat from being silently treated as different pitches.
+
+### Chord and voicing types
+
+```ts
+interface ChordQuality {
+  id: string;
+  displayName: string;
+  intervals: readonly number[];
+  requiredIntervals: readonly number[];
+}
+
+interface ChordSpec {
+  id: string;
+  root: PitchClass;
+  quality: string;
+  preferredSpelling?: Note;
+}
+
+type StringAction =
+  | { kind: "muted" }
+  | { kind: "note"; physicalFret: number; finger: 0 | 1 | 2 | 3 | 4 };
+
+interface Barre {
+  fret: number;
+  fromPhysicalString: number;
+  toPhysicalString: number;
+  finger: 1;
+}
+
+interface ChordVoicing {
+  id: string;
+  chordId: string;
+  strings: readonly StringAction[]; // physical low string first
+  barre?: Barre;
+  baseFret: number;
+  highestFret: number;
+  soundedStrings: number;
+  pitchClasses: readonly PitchClass[];
+  difficulty: {
+    score: number;
+    level: "easy" | "medium" | "hard";
+    reasons: readonly string[];
+  };
+}
+
+interface SavedProgression {
+  id: string;
+  name: string;
+  chords: readonly {
+    id: string;
+    chord: ChordSpec;
+    selectedVoicingId?: string;
+  }[];
+  settingsSnapshot: AppSettings;
+  updatedAt: string;
+}
+```
+
+`requiredIntervals` permits musically common omissions, such as the fifth in
+extended chords, without admitting incomplete core identities. The interval
+catalog is small authored theory data; generated fingering coordinates are not
+stored or copied.
+
+### Scale and key types
+
+```ts
+interface ScaleDefinition {
+  id: string;
+  name: string;
+  description: string;
+  intervals: readonly number[];
+  positionSystem: "five-box" | "degree-per-position";
+  parentPentatonicId?: string;
+}
+
+interface ScalePosition {
+  id: string;
+  number: number;
+  startFret: number;
+  endFret: number;
+  anchorStringIndex: 0;
+  anchorDegreeIndex: number;
+  notes: readonly FretboardNote[];
+}
+
+interface FretboardNote {
+  stringIndex: number;
+  fret: number;
+  pitchClass: PitchClass;
+  spelling: Note;
+  interval: number;
+  scaleDegree: number;
+  isRoot: boolean;
+}
+
+interface KeyAnalysis {
+  tonic: PitchClass;
+  mode: "major" | "minor";
+  relativeTonic: PitchClass;
+  signature: { sharps: number; flats: number };
+  diatonicChords: readonly {
+    chord: ChordSpec;
+    romanNumeral: string;
+  }[];
+}
+```
+
+### Persisted data envelope
+
+```ts
+interface StateEnvelopeV1 {
+  app: "fretarium";
+  schemaVersion: 1;
+  settings: AppSettings;
+  progressions: readonly SavedProgression[];
+  trainer: {
+    attempts: number;
+    correct: number;
+    currentStreak: number;
+    bestStreak: number;
+    updatedAt: string;
+  };
+}
+
+type LoadResult =
+  | { status: "empty" }
+  | { status: "loaded"; data: StateEnvelopeV1 }
+  | { status: "migrated"; data: StateEnvelopeV1; fromVersion: number }
+  | { status: "error"; message: string; canExportRaw: boolean };
+```
+
+The stable key is `fretarium:state`. The schema version is part of the payload
+and is migrated in pure code. Export files add an `exportedAt` field but reuse the
+same versioned data shape.
+
+## Public theory interfaces
+
+```ts
+interface TheoryError {
+  code:
+    | "invalid-input"
+    | "out-of-range"
+    | "unsupported-definition"
+    | "no-result";
+  field: string;
+  message: string;
+}
+
+type TheoryResult<T> =
+  | { ok: true; value: T }
+  | { ok: false; errors: readonly TheoryError[] };
+
+interface FretboardContext {
+  tuning: Tuning;
+  capoFret: number;
+  handedness: "right" | "left";
+  maxFret: number;
+  accidentalPreference: "sharp" | "flat";
+}
+
+interface VoicingConstraints {
+  maxFret: number;
+  maxFretSpan: number;
+  maxFingers: 1 | 2 | 3 | 4;
+  minimumSoundedStrings: number;
+}
+
+function spellPitchClass(
+  pitchClass: PitchClass,
+  preference: "sharp" | "flat",
+  keyContext?: KeyAnalysis,
+): Note;
+
+function noteAtFret(
+  tuning: Tuning,
+  stringIndex: number,
+  physicalFret: number,
+  capoFret: number,
+): TheoryResult<NoteEvent>;
+
+function getScaleNotes(
+  scale: ScaleDefinition,
+  root: PitchClass,
+): readonly PitchClass[];
+
+function generateScalePositions(
+  scale: ScaleDefinition,
+  root: PitchClass,
+  context: FretboardContext,
+): TheoryResult<readonly ScalePosition[]>;
+
+function generateChordVoicings(
+  chord: ChordSpec,
+  context: FretboardContext,
+  constraints: VoicingConstraints,
+): TheoryResult<readonly ChordVoicing[]>;
+
+function analyzeKey(
+  tonic: PitchClass,
+  mode: "major" | "minor",
+  preference: "sharp" | "flat",
+): KeyAnalysis;
+```
+
+`TheoryResult<T>` is a discriminated success/error union with stable field and
+range errors. Every public function either returns a statically valid value or
+that validation union. It does not throw for user-controlled input, mutate its
+inputs, access global state, or silently downgrade an invalid request.
+
+## Fretboard component contract
+
+```ts
+interface FretboardProps {
+  tuning: Tuning;
+  capoFret: number;
+  startFret: number;
+  endFret: number;
+  handedness: "right" | "left";
+  notes: readonly FretboardNote[];
+  chordActions?: readonly StringAction[];
+  labelMode: "note" | "interval" | "degree" | "none";
+  showNonScaleNotes?: boolean;
+  rootPitchClass: PitchClass;
+  ariaLabel: string;
+  id: string;
+}
+```
+
+The component owns SVG layout only. It receives already-derived notes and chord
+actions. It exposes:
+
+- An `<svg>` with `role="img"`, `aria-labelledby`, `<title>`, and `<desc>`.
+- A visible or visually hidden structured list of string/fret/note values.
+- Root markers with a double border or symbol in addition to colour.
+- Consistent note shapes for selected, root, correct, incorrect, and muted
+  states.
+- Pointer and keyboard interactions only when a quiz or selection mode needs
+  them; static diagrams have no pointless tab stops.
+- A mirror transformation for left-handed display that does not alter data
+  indices.
+
+## Voicing generation design
+
+### Definition of playable
+
+For each physical string, a candidate can be muted or can select one
+chord-tone fret from capo through fret 24. A candidate is accepted only when:
+
+1. At least three strings sound.
+2. Every sounding pitch class belongs to the chord.
+3. The root and every interval in `requiredIntervals` appear.
+4. No non-open physical fret exceeds 24.
+5. The highest minus lowest non-open fret is at most four.
+6. A fingering solver assigns no more than four fingers.
+7. A barre, if used, covers a contiguous group of at least two sounded strings
+   at the same fret.
+8. Finger order is monotonic and no finger is assigned to two different frets.
+
+An "open string" under capo remains physically open at the capo and is not
+included in the four-fret span. The diagram records the physical fretted fret;
+displayed chord-tone spelling reflects the sounding pitch after capo.
+
+### Search
+
+The generator is a depth-first search over physical strings, pruned by:
+
+- Candidate fret/pitch-class availability.
+- Required-tone coverage still possible on remaining strings.
+- Current fret span.
+- Current sounded-string count.
+- Quick finger-count lower bound.
+
+Muted candidates are enumerated but not duplicated for strings whose mute state
+cannot affect the accepted sounding shape. The complete result is deduplicated by
+string action tuple, sorted by difficulty and then lowest physical fret, and
+memoized by normalized chord, tuning, capo, and constraints.
+
+There is no result cap. The UI virtualizes or pages large lists, while the
+stored generator result remains complete. A first implementation benchmark must
+measure the 95th-percentile supported searches. A Web Worker wrapper is allowed
+if the main-thread benchmark exceeds 50 ms or visibly delays interaction; the
+pure algorithm remains unchanged.
+
+### Fingering solver
+
+The solver first tries an assignment with no barre. It then tries a full or
+partial barre at every repeated minimum-to-maximum fret that covers a
+contiguous range. Remaining pressed frets are assigned in fret order to fingers
+2-4. Equal-fret notes outside the selected barre may share the barre only if
+they are in that contiguous range. Invalid crossed-finger assignments are
+rejected. The accepted assignment with the fewest fingers, then the lowest
+highest-finger index, is retained.
+
+Difficulty is deterministic:
+
+- Two points per independently pressed finger.
+- One point per fret in the fretted span beyond one.
+- Four points per barre.
+- Two points for each interior muted string between sounded strings.
+- `floor(max(0, highestFret - 7) / 3)` points for neck position.
+- Easy: 0-8; medium: 9-14; hard: 15+.
+
+These weights are a v1 planning baseline and shall be reviewed with the golden
+fixture set. They do not alter acceptance; filters can never hide the existence
+of the unfiltered result.
+
+### Voicing proof-of-concept gate
+
+Before chord UI implementation, a theory-only fixture report must cover:
+
+- Open and barre major/minor shapes in standard tuning.
+- Drop D and DADGAD examples.
+- Capo 2 examples.
+- Extended chords where the fifth is omitted.
+- A deliberately impossible low-fret/constraint request.
+- Inversion and muted-string ordering.
+- Duplicate-shape detection.
+- Runtime and result-count measurement.
+
+Expected musical correctness is reviewed by a guitarist, with failures changing
+the fingering solver before UI behavior is built around it.
+
+## Scale and position design
+
+### Scale calculation
+
+Scales are authored as ordered semitone intervals. Scale notes are projected to
+strings by:
+
+`(openPitchClass + physicalFret) mod 12`, for `physicalFret >= capoFret`.
+
+Physical fret values are absolute, including the capo offset. The app does not
+silently treat a capo as a transposed tuning in scale storage. A capo-open
+string is represented at physical fret `capoFret`, so its pitch shifts exactly
+once.
+
+### Numbering positions
+
+The physical low string is index 0 in the tuning array. The position-1 root is
+the first root occurrence between the capo and capo plus 11 frets. The remaining
+anchors are the ascending degree occurrences from that root through the next
+octave.
+
+- Position 1 is the lowest root occurrence at or above the capo in that octave.
+- Remaining positions sort their anchors upward by scale degree.
+- For the five-box system, five anchors come from the parent major or minor
+  pentatonic intervals and each box spans four physical frets,
+  `start..start + 3`.
+- For a six-note non-blues scale, six degree anchors are used.
+- For any seven-note scale, seven degree anchors are used and each box spans
+  five physical frets, `start..start + 4`.
+- Major and minor blues use five-box parent-pentatonic anchors but include the
+  additional blue note wherever it falls in each window.
+- Windows are clipped to the configured maximum fret, reported as clipped, and
+  never extended beyond the renderer range.
+
+For standard E-A-D-G-B-E tuning, A minor pentatonic is rooted on low E fret 5.
+Its first window is frets 5-8 and contains pitch classes A, C, D, E, and G.
+
+### Position proof-of-concept gate
+
+Before the scale UI, golden fixtures shall verify:
+
+- A minor pentatonic, standard tuning, position 1, frets 5-8.
+- E major pentatonic, starting from open low E.
+- Drop D and DADGAD root movement.
+- Capo 5 with physical rather than relative fret labels.
+- Harmonic minor degree windows.
+- Major and minor blues five-box counts.
+- Whole-tone six-position behavior.
+- Left-handed display with unchanged data.
+
+## Key explorer design
+
+The circle is generated from pitch-class arithmetic, not 12 bespoke SVG
+groups. Major keys advance clockwise by seven semitones. Relative minor is
+the major tonic minus three semitones. Diatonic triads come from scale-degree
+stacking and are assigned Roman numerals:
+
+- Major: I, ii, iii, IV, V, vi, vii-dim.
+- Natural minor: i, ii-dim, III, iv, v, VI, VII.
+
+The selected-key model is shared by the progression template and scale routes.
+The route links carry stable key parameters and open the destination client
+screen after the static HTML is served.
+
+## Client state and persistence
+
+### State ownership
+
+A small client-side provider owns app settings, saved progressions, trainer
+statistics, and transient UI state. State updates go through pure reducers and
+are not embedded into route URLs unless they describe a shareable view.
+
+Browser persistence is behind a repository interface:
+
+```ts
+interface StateRepository {
+  load(): LoadResult;
+  save(data: StateEnvelopeV1): SaveResult;
+  export(data: StateEnvelopeV1): string;
+  parseImport(text: string): ImportResult;
+  clear(): ClearResult;
+}
+```
+
+Writes are synchronous `localStorage` operations with explicit errors. A
+failure replaces the "saved" indicator and retains the in-memory change. The
+trainer records an attempt atomically to avoid score divergence.
+
+### Hydration and theme
+
+Route HTML renders from deterministic defaults. Browser-only values are not
+used to choose the server/client tree. After mount, the repository dispatches a
+validated state hydration action.
+
+Theme is the exception because it must apply before paint:
+
+1. A small same-origin bootstrap script reads only the theme field from a
+   defensively validated local value.
+2. It sets `document.documentElement.dataset.theme` before styles paint.
+3. It never creates React content and never accesses progression names or
+   trainer records.
+4. The React provider adopts the same theme after hydration.
+5. The HTML element uses a hydration-warning boundary only for this
+   pre-existing attribute.
+
+The hydration proof-of-concept must run with stored dark and light values,
+system dark and light modes, corrupt storage, denied storage, and JavaScript
+slow-start. A console error or visible wrong-theme frame is a gate failure.
+
+### Validation and migrations
+
+Validation is total and path-specific. It checks:
+
+- Root object and `app` discriminator.
+- Numeric integer ranges, including `capoFret` and physical frets.
+- Tuning string count and note spelling for the v1 schema.
+- Known quality, scale, and preset identifiers.
+- Progression count/length bounds and identifier uniqueness.
+- Trainer counters as nonnegative safe integers.
+- ISO timestamps.
+- Unknown or future schema versions.
+
+The v1 import limits are one MiB of JSON, 100 progressions, 256 chords per
+progression, and 80 characters per progression name. These are validation
+limits, not UI truncation rules; an over-limit import fails before parsing into
+application state.
+
+Known migrations are pure `migrate(version, value)` functions with fixture
+tests. Unknown future versions are read-only errors and are never overwritten
+automatically. Imports have an explicit maximum byte limit documented in the
+UI; they are parsed before any state mutation.
+
+## Deep-link design
+
+The scales route uses a client-readable query such as:
+
+```text
+/fretarium/scales/?scale=minor-pentatonic&root=A&view=position&position=1&label=degree
+```
+
+The app parses the query after hydration, validates every enum/range, and derives
+the view. A valid deep link can override transient route state but does not
+silently overwrite saved settings. A subsequent user setting change may update
+the share URL. Invalid parameters fall back field by field and produce one
+visible warning containing no raw untrusted value in HTML.
+
+The circle route passes the selected key to progression and scale links. Stored
+progressions are not encoded in URLs.
+
+## PWA and offline update design
+
+### Manifest
+
+A post-export script generates `out/manifest.webmanifest` using the normalized
+base path:
+
+```json
+{
+  "name": "Fretarium",
+  "short_name": "Fretarium",
+  "start_url": "/fretarium/",
+  "scope": "/fretarium/",
+  "display": "standalone",
+  "icons": [
+    { "src": "/fretarium/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/fretarium/icons/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
+```
+
+Icon art will be original or OFL/MIT-compatible and attributed. The generated
+manifest values are validated by build-time assertions for both empty and
+`/fretarium` base paths.
+
+### Workbox service worker
+
+`scripts/finalize-static-export.mjs` runs `workbox-build.generateSW` after Next
+emits `out`:
+
+- Precache the five feature routes, home route, dedicated offline route,
+  generated JavaScript/CSS, icons, and manifest.
+- Use revisioned `url` entries from the emitted hashed assets.
+- Scope the script at `/fretarium/sw.js` and reject registration if scope is
+  outside the normalized base path.
+- Match a known, precached route first. Only an unknown or failed navigation
+  falls back to the dedicated offline route.
+- Cache immutable build assets cache-first; treat navigation as
+  network-first while online and cached fallback while offline.
+- Do not cache or proxy cross-origin requests.
+- Do not enable push, sync, periodic sync, geolocation, or notifications.
+
+Registration occurs only in a production static-export preview, in an
+interactive client component after `window.load`. It is disabled for `next
+dev` to prevent development assets from contaminating caches. The
+`workbox-window` integration listens for `waiting`, displays a persistent
+"Update available" notice, and waits for an explicit user action. That action
+sends `SKIP_WAITING`; `controlling` reloads once. Regular online visits detect
+updates, but do not force an active learner out of a quiz.
+
+The service worker is the only cache layer for offline behavior. No IndexedDB
+copy of saved data is required.
+
+### PWA proof-of-concept gate
+
+The first PWA merge requires Playwright evidence that:
+
+- `serviceWorker.ready` controls the `/fretarium/` page.
+- The registration scope equals `/fretarium/`.
+- Each v1 route reloads with the browser offline.
+- The service worker makes no external request.
+- A simulated newer worker remains waiting until the update action.
+- A registration failure leaves the online app usable and shows a warning.
+
+## Error-handling matrix
+
+| Condition | Boundary | User response | State treatment | Verification |
+|---|---|---|---|---|
+| Invalid typed input | Theory function | Validation result with field error | No mutation | Unit test |
+| Unsupported chord/scale ID | URL or UI adapter | Safe default plus visible warning | Keep valid values | Invalid-link e2e |
+| No playable voicing | Voicing UI | No-results explanation and constraint reset action | Preserve chord/progression | Generator fixture |
+| Storage denied | Repository | "Cannot save in this browser" banner | Continue in memory | Playwright fault injection |
+| Storage quota | Repository | Unsaved banner and export action | Keep old persisted and new memory state | Quota stub |
+| Corrupt state | Repository | Warning with reset/export details | Never overwrite automatically | Migration fixtures |
+| Future schema | Repository | Version error; read-only options | Preserve raw value | Fixture |
+| Import too large/invalid | Import adapter | Atomic path-specific errors | Preserve existing state | Import matrix |
+| Theme bootstrap denied | Theme script | Use system CSS theme | Theme state remains usable | Slow/corrupt storage e2e |
+| SW registration fails | PWA adapter | Offline capability warning | Online app continues | Browser stub |
+| Offline route is unavailable | Service worker | Offline fallback with cached-route links | No state change | Offline e2e |
+| Static asset missing | Build verifier | Fail CI with exact path mismatch | No deploy | Export assertion |
+| Third-party network request | E2E network monitor | Fail test with origin URL | Test stops | Request audit |
+
+Production console diagnostics must not print progression names, custom tuning
+labels, import contents, or raw saved JSON.
+
+## UI, accessibility, and responsive design
+
+Fretarium uses a mobile-first layout:
+
+- App navigation collapses into a compact menu or bottom navigation without
+  duplicate focus order.
+- Feature controls are one column on phones and a constrained control/content
+  grid on larger screens.
+- Primary buttons and fretboard targets are at least 44 by 44 CSS pixels.
+- Fretboard overflow is confined to a labeled scroll region with a visible
+  indication that more frets are available.
+- A desktop can use multi-column results; phones get one voicing card at a time
+  in the virtualized sequence.
+- Root and correctness states use labels, icons, border styles, and colour.
+- Focus stays visible in dark and light palettes.
+- Motion is limited to short, nonessential transitions and disabled by
+  `prefers-reduced-motion`.
+
+The theme token layer defines foreground, background, surface, border, focus,
+root, selected, correct, incorrect, and muted tokens. Contrast is checked in
+both light and dark modes. Colour names are semantic tokens, never direct
+component CSS values.
+
+## Performance budget
+
+| Metric | Release gate |
+|---|---:|
+| Initial route JS, compressed | 250 kB maximum |
+| Largest Contentful Paint | 2.5 s maximum |
+| Interaction to Next Paint | 200 ms maximum |
+| Cumulative Layout Shift | 0.1 maximum |
+| Lighthouse Performance | 90 minimum |
+| Lighthouse Accessibility | 90 minimum |
+| Lighthouse Best Practices | 90 minimum |
+| Lighthouse SEO | 90 minimum |
+| Supported voicing generation | 50 ms p95 main-thread benchmark or worker |
+
+Initial rendering loads only the shell and home route. Theory feature modules are
+route-split. If a shared module falls into the initial chunk, the bundle gate
+fails and the import boundary is revised rather than raising the budget.
+
+## Unit and component test strategy
+
+### Pure theory tests
+
+Vitest covers:
+
+- Twelve-note wrapping and octave transitions.
+- Every interval formula, quality, and scale definition.
+- Enharmonic spelling for all twelve roots in sharp/flat contexts.
+- All preset tuning note arrays and valid custom tuning edges.
+- `noteAtFret` with capo and invalid physical frets.
+- Handedness as a component-only visual transform with unchanged note indices.
+- Chord voicing coverage, mutation safety, deterministic order, and deduping.
+- Impossible fingering and no-results branches.
+- Scale position numbering, counts, fret clips, and the A-minor acceptance case.
+- Key signatures, relative keys, diatonic chords, and Roman numerals.
+- Valid, invalid, unknown, and migrated storage envelopes.
+- Import size, schema, path errors, and atomic no-change behavior.
+
+Coverage gates use Vitest's V8 provider: at least 90% line/branch coverage for
+`lib/theory` and at least 80% for `lib/storage`. A high score does not replace
+the musical golden fixtures.
+
+### Component tests
+
+Testing Library covers keyboard names, form validation, state transitions,
+progression operations, empty results, storage warnings, theme selection,
+structured fretboard output, and no duplicate accessible labels. SVG pixels are
+not asserted; semantic markers and visual e2e screenshots are.
+
+## End-to-end strategy
+
+Playwright serves the real static `out` directory at a base-path-aware URL. CI
+uses desktop Chromium, mobile Chromium, and mobile WebKit projects. A Firefox
+smoke project covers cross-engine parsing and storage behavior.
+
+Required suites:
+
+1. Build all pages and verify root-to-subpath asset requests.
+2. Create, reorder, rename, reopen, and delete a progression.
+3. Compare filters and select a voicing.
+4. Open A minor pentatonic position 1 and verify frets 5-8 in the structured
+   note list.
+5. Use a scale deep link and invalid-link fallback.
+6. Complete one quiz in every trainer mode using keyboard input.
+7. Export, clear, import, and reject a malformed data file.
+8. Deny and fill `localStorage` using browser initialization scripts.
+9. Test left-handed, dark/light, reduced-motion, and 320-pixel layouts.
+10. Wait for `serviceWorker.ready`, switch the browser offline, reload every
+    v1 route, and complete a local action.
+11. Fail on any request whose origin is not the test origin.
+12. Run Axe on representative routes in dark and light themes.
+13. Run Lighthouse against the deployed Pages release candidate.
+
+## Privacy and licensing design
+
+- The production export allows no external resource or connection destination.
+  A future static CSP may restrict `connect-src` to self, but it must not
+  introduce an unsafe-inline script exception solely to accommodate the
+  framework. Its hashes or policy shall be validated against the exact export.
+- The exported app uses system fonts and locally owned icons.
+- No cookie is set by application code.
+- No analytics, error-reporting, ads, telemetry, fingerprinting, or third-party
+  API is included.
+- GitHub Pages itself serves the site; Fretarium sends no saved app data back to
+  GitHub.
+- Every dependency and distributable asset has a compatible licence recorded
+  through the normal npm or project attribution process.
+
+## Risks and mitigations
+
+| Risk | Likelihood | Impact | Mitigation and gate |
+|---|---|---|---|
+| Generated shapes are theoretically valid but awkward | Medium | High | Fingering definition, golden fixture review, guitarist sign-off before UI |
+| Exhaustive search is slow or huge | Medium | High | DFS pruning, memoization, benchmark, worker fallback, virtualized complete result |
+| Scale boxes disagree with familiar pedagogy | Medium | High | Explicit anchor/window rules and musician-reviewed fixtures |
+| Pages assets or SW use the wrong path | Medium | High | Hello-world deploy first; build path assertions; offline sub-path e2e |
+| localStorage causes hydration or theme flash | Medium | Medium | Deterministic SSR tree, pre-paint theme bootstrap, PoC matrix |
+| Local storage is unavailable | High in some modes | Medium | Session fallback, visible failure, JSON export |
+| Next.js/tool versions drift from plan baseline | Medium | Medium | Verify latest stable and security state at bootstrap; package-lock and Dependabot |
+| Service worker serves stale application code | Medium | Medium | Workbox revisions, explicit waiting update, cache-bypass build test |
+| Accessibility is deferred to release | Medium | High | Shared semantic fretboard, per-feature Axe, keyboard and contrast gate |
+| Scope grows into 7/8-string/audio/account features | Medium | Medium | v1 non-goals and backlog discipline |
+
+## Decision records
+
+### Decision 1 - Static export and Pages - 2026-12-10
+
+**Decision.** Build with Next.js static export and deploy only `out` to GitHub
+Pages under `/fretarium/`.
+
+**Context.** The app needs shareable URLs and a modern component stack but no
+server, account, or remote data. Pages project sites add a permanent sub-path.
+
+**Options.** A Vercel/server deployment is simpler for Next but violates the
+hosting constraint. Plain Vite is static but discards the requested Next.js
+App Router requirement. Static Next is the narrow compatible option.
+
+**Rationale.** It meets the requested stack and ownership model while forcing
+the hardest path problem to be proven first.
+
+**Impact.** Build-time URL planning is mandatory, route handlers are banned, and
+Pages-specific workflow permissions are needed.
+
+**Review.** Reassess only if the hosting target or no-server requirement changes.
+
+### Decision 2 - Pure theory plus shared typed context - 2026-12-10
+
+**Decision.** Keep all note, chord, scale, voicing, key, and position logic in
+`lib/theory` with inputs expressed as plain serializable objects.
+
+**Context.** Music behavior drives five routes and the storage/persistence
+surface. UI-coupled calculations would make edge cases and worker use expensive.
+
+**Options.** Keep hooks near each feature for speed, or centralize the theory.
+The latter has a one-time contract cost but prevents divergence.
+
+**Rationale.** Pure functions make golden tests, memoization, worker extraction,
+and future non-React clients practical.
+
+**Impact.** UI tasks depend on stable types. Invalid browser or URL inputs must
+be normalized before entering the theory boundary.
+
+**Review.** Reassess if a concrete measurement shows serialization is a
+meaningful performance bottleneck.
+
+### Decision 3 - Exhaustive bounded voicings - 2026-12-10
+
+**Decision.** Define playability as the bounded physical constraints in this
+document and return every unique accepted voicing rather than a curated or
+arbitrarily limited list.
+
+**Context.** "All playable voicings" is otherwise undefined and potentially
+infinite if unrealistic frets and fingerings are admitted.
+
+**Options.** Curated datasets are fast but violate the algorithmic requirement.
+Unbounded search is not testable. The bounded exhaustive solver balances both.
+
+**Rationale.** It is reproducible, explainable, and generates tuning/capo-aware
+results without copied shapes.
+
+**Impact.** The fingering solver and UI virtualization are release-critical.
+
+**Review.** Reassess only after the PoC fixture report and user review.
+
+### Decision 4 - Degree-anchored position windows - 2026-12-10
+
+**Decision.** Number scale positions by ascending degree anchors on the
+physical low string, with five-box pentatonic/blues and degree-count windows
+for six/seven-note scales.
+
+**Context.** "Position 1" varies across teaching systems and needs an
+unambiguous generated definition.
+
+**Options.** CAGED names, 3-notes-per-string systems, or a degree anchor. A CAGED
+system is visual but ambiguous in alternate tunings. Degree anchoring is
+deterministic.
+
+**Rationale.** It is generatable for custom tuning, produces the required A
+minor frets 5-8 example, and labels the reason for every range.
+
+**Impact.** Position windows may differ from a user's memorized named system,
+so the UI must show anchors, degree, and fret range.
+
+**Review.** Reassess after the guitarist review of all golden fixtures.
+
+### Decision 5 - Versioned localStorage repository - 2026-12-10
+
+**Decision.** Store one validated, versioned envelope at `fretarium:state`, with
+pure migration and atomic validated imports.
+
+**Context.** Saved progressions and trainer data must survive sessions without
+accounts, SSR mismatches, or silent corruption.
+
+**Options.** IndexedDB adds structure but is excessive for small records.
+Separate keys are easy initially but make atomic export and migration harder.
+
+**Rationale.** One envelope gives a coherent import/export boundary and simple
+failure semantics while remaining below typical localStorage limits.
+
+**Impact.** Oversized saved data must be rejected visibly; no background remote
+sync is available.
+
+**Review.** Reassess if measured v1 records approach browser storage limits.
+
+### Decision 6 - Workbox-generated service worker - 2026-12-10
+
+**Decision.** Generate a Workbox service worker after static export and provide
+an explicit waiting-update flow.
+
+**Context.** Handwritten cache manifests commonly drift with Next's hashed
+assets, while Pages adds a non-root scope.
+
+**Options.** No PWA fails the scope. A handwritten worker has no build
+dependency but is error-prone. A Next PWA plugin risks framework coupling.
+
+**Rationale.** `workbox-build` operates on final files and does not add a
+framework runtime dependency.
+
+**Impact.** The postbuild script and offline Playwright suite become release
+infrastructure, and cache generation must be base-path aware.
+
+**Review.** Reassess if the generated precache exceeds the documented size
+budget or a future Next release changes export layout.
+
+## Requirement coverage
+
+The implementation task plan explicitly maps every requirement in
+`requirements.md` to at least one task. The theory boundary satisfies the
+shared tuning, scale, chord, and trainer rules; UI tasks must call rather than
+reimplement that boundary.
+
+## Approval checkpoints
+
+Approval of this design accepts:
+
+- The six-string v1 boundary.
+- The bounded exhaustive voicing definition.
+- Degree-anchored position rules.
+- `docs/specs/` as the future repository location.
+- Lighthouse category score 90 and the stated Core Web Vitals limits.
+- GitHub Pages without a custom domain for v1.
+
+Changing one of these after implementation begins requires re-estimating the
+dependent tasks and updating all three specification files.
+
+## References
+
+- [Next.js static exports](https://nextjs.org/docs/app/guides/static-exports)
+- [GitHub Pages custom workflows](https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages)
+- [Lighthouse offline start URL](https://developer.chrome.com/docs/lighthouse/pwa/offline-start-url/)
+- [Lighthouse service worker guidance](https://developer.chrome.com/docs/lighthouse/pwa/service-worker/)

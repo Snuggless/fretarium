@@ -1,0 +1,8 @@
+.next
+out
+coverage
+playwright-report
+test-results
+.impeccable
+package-lock.json
+docs/specs

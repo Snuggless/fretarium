@@ -21,6 +21,8 @@ lib-cov
 # Coverage directory used by tools like istanbul
 coverage
 *.lcov
+playwright-report/
+test-results/
 
 # nyc test coverage
 .nyc_output
@@ -46,6 +48,7 @@ web_modules/
 
 # TypeScript cache
 *.tsbuildinfo
+.impeccable/hook.cache.json
 
 # Optional npm cache directory
 .npm

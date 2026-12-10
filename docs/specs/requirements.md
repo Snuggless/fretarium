@@ -1,0 +1,315 @@
+---
+post_title: "Fretarium v1 requirements"
+author1: "Snuggless"
+post_slug: "fretarium-v1-requirements"
+microsoft_alias: "n/a"
+featured_image: ""
+categories:
+  - "software"
+tags:
+  - "requirements"
+  - "ears"
+  - "guitar"
+ai_note: "Drafted with GitHub Copilot from the approved planning brief."
+summary: "EARS requirements, scope, edge cases, and confidence for Fretarium v1."
+post_date: "2026-12-10"
+---
+
+## Status and intent
+
+This document defines Fretarium v1 for a later implementation task. It is a
+plan, not a repository or an implementation. The approved name is
+**Fretarium**, owned publicly under `Snuggless`.
+
+Fretarium is a mobile-first, privacy-first guitar learning and theory
+application. It generates music-theory results in the browser, exports
+statically to GitHub Pages, and stores user data only in the current browser.
+
+## Scope decisions
+
+| Area | v1 decision |
+|---|---|
+| Product identity | Fretarium; repository `Snuggless/fretarium` |
+| Instrument support | Six-string guitar; renderer internals remain data-driven |
+| Hosting | GitHub Pages under `/fretarium/` with an overridable base path |
+| Backend | None; static export and browser state only |
+| Audio | None; no microphone, playback, tuner, metronome, or recording |
+| i18n | Out of scope; all UI strings are centralized for later extraction |
+| Accounts and sync | Out of scope |
+| 7/8-string guitar | Later backlog unless a no-UI core representation proves trivial |
+
+The phrases "all playable voicings" and "position" have deliberately constrained
+meanings in the requirements below. Those constraints are part of the plan and
+make otherwise unbounded requests testable.
+
+## User stories
+
+| ID | User story |
+|---|---|
+| US-001 | As a guitarist, I want notes, chords, and scales adapted to my tuning and capo so displayed pitches match my instrument. |
+| US-002 | As a songwriter, I want to build, compare, and save chord progressions so I can resume a practice or writing session. |
+| US-003 | As a learner, I want scale boxes and whole-neck views so I can understand how patterns connect. |
+| US-004 | As a learner, I want configurable note quizzes with local progress so I can practice without an account. |
+| US-005 | As a musician, I want to explore keys and their diatonic chords so I can move among related theory views. |
+| US-006 | As a mobile guitarist, I want an offline PWA and accessible diagrams so the app remains useful at the instrument. |
+| US-007 | As a privacy-conscious user, I want control of my browser data and no runtime tracking so my practice data stays mine. |
+| US-008 | As a contributor, I want documented standards and automated checks so I can improve the project safely. |
+
+## EARS requirements
+
+### Identity and open-source governance
+
+| ID | EARS requirement | Traces to | Verification |
+|---|---|---|---|
+| BRD-001 | THE SYSTEM SHALL use Fretarium as its product name and `fretarium` as its repository slug. | US-008 | Repository/config inspection |
+| OSS-001 | THE SYSTEM SHALL be hosted as a public `Snuggless/fretarium` repository. | US-008 | GitHub settings review |
+| OSS-002 | THE SYSTEM SHALL include an MIT `LICENSE` naming the creation year 2026 and copyright holder Snuggless. | US-008 | File inspection |
+| OSS-003 | THE SYSTEM SHALL include README, CONTRIBUTING, CODE_OF_CONDUCT, SECURITY, and CHANGELOG documents. | US-008 | File inspection |
+| OSS-004 | WHEN a contributor opens an issue or pull request, THE SYSTEM SHALL offer bug, feature, and pull-request templates. | US-008 | GitHub template test |
+| OSS-005 | THE SYSTEM SHALL include CODEOWNERS and Dependabot configuration for npm and GitHub Actions. | US-008 | Config inspection |
+| OSS-006 | THE SYSTEM SHALL include EditorConfig, ESLint, Prettier, gitignore, Node-version, and npm-engine configuration. | US-008 | Fresh-clone quality check |
+| OSS-007 | THE SYSTEM SHALL define and document npm scripts for lint, type checking, unit tests, e2e tests, static build, and preview. | US-008 | `npm run` script review |
+| OSS-008 | THE SYSTEM SHALL provide contribution labels, issue-label descriptions, and seeded `good first issue` work. | US-008 | Issue-label inspection |
+| OSS-009 | IF a third-party font, icon, dataset, or other distributable asset is used, THEN THE SYSTEM SHALL include compatible licensing and attribution. | US-008 | License audit |
+| OSS-010 | THE SYSTEM SHALL prohibit copied proprietary chord charts or voicing datasets in source control and documentation. | US-008 | Review and source audit |
+
+### Application and static-delivery architecture
+
+| ID | EARS requirement | Traces to | Verification |
+|---|---|---|---|
+| ARC-001 | THE SYSTEM SHALL use a current stable Next.js App Router release, React, strict TypeScript, Tailwind CSS, and npm. | US-008 | Build and config inspection |
+| ARC-002 | THE SYSTEM SHALL pin the supported Node/npm toolchain and use a committed npm lockfile. | US-008 | Reproducible install |
+| ARC-003 | THE SYSTEM SHALL keep all music-theory behavior in a framework-free `lib/theory` module with no React or browser imports. | US-001, US-008 | Dependency and unit-test inspection |
+| ARC-004 | THE SYSTEM SHALL build with `output: 'export'`, `trailingSlash: true`, and `images.unoptimized: true`. | US-006, US-008 | Exported-tree inspection |
+| ARC-005 | THE SYSTEM SHALL derive `basePath` and `assetPrefix` from a build-time environment variable and SHALL default production Pages builds to `/fretarium`. | US-006, US-008 | Build at root and sub-path |
+| ARC-006 | THE SYSTEM SHALL not contain route handlers, middleware, server actions, ISR, rewrites, redirects, or request-time rendering. | US-006, US-008 | Static analysis and export |
+| ARC-007 | WHEN the exported site is served below a non-root path, THE SYSTEM SHALL resolve pages, assets, the manifest, and service worker below that path. | US-006 | Sub-path e2e test |
+| ARC-008 | THE SYSTEM SHALL include a `.nojekyll` marker in the exported Pages artifact. | US-008 | Artifact inspection |
+| ARC-009 | THE SYSTEM SHALL use Vitest and Testing Library for unit/component tests and Playwright for end-to-end tests. | US-008 | Test runs |
+| ARC-010 | WHEN a pull request is opened or updated, THE SYSTEM SHALL run lint, strict type checking, unit tests, static export, and Playwright checks. | US-008 | CI workflow test |
+| ARC-011 | WHEN `main` is updated, THE SYSTEM SHALL deploy the static export to GitHub Pages with official Pages actions. | US-006, US-008 | Deploy workflow and smoke test |
+| ARC-012 | BEFORE feature work depends on Pages routing, THE SYSTEM SHALL deploy a static hello-world page and prove sub-path navigation and asset loading. | US-006, US-008 | First-deploy acceptance test |
+
+### Notes, tuning, and fretboard
+
+| ID | EARS requirement | Traces to | Verification |
+|---|---|---|---|
+| THY-001 | THE SYSTEM SHALL represent pitches as twelve pitch classes while retaining optional octave and spelling information. | US-001 | Theory unit tests |
+| THY-002 | WHEN a sharps or flats preference is active, THE SYSTEM SHALL consistently spell notes and chord/scale labels using that preference where musically valid. | US-001 | Parameterized unit tests |
+| THY-003 | THE SYSTEM SHALL calculate semitone intervals, transposition, enharmonic equivalents, and note-at-fret results without UI dependencies. | US-001 | Theory unit and property tests |
+| THY-004 | THE SYSTEM SHALL support Standard, Drop D, DADGAD, Open G, Open D, half-step-down, and custom six-string tunings. | US-001 | Theory and settings tests |
+| THY-005 | WHEN capo position `c` is set, THE SYSTEM SHALL sound capo-open strings `c` semitones above their tuning, reject playable positions below `c`, and display physical fret numbers without adding the capo twice. | US-001 | Golden capo tests |
+| THY-006 | WHEN left-handed mode is active, THE SYSTEM SHALL mirror visual string order without changing pitch or fingering calculations. | US-001, US-006 | Component snapshots and visual e2e |
+| FRT-001 | THE SYSTEM SHALL render a shared accessible SVG fretboard for chords, scales, and the trainer. | US-001, US-003, US-004 | Component integration tests |
+| FRT-002 | WHEN a fret range is configured, THE SYSTEM SHALL render only that range and its selected note markers. | US-001, US-003 | Component tests |
+| FRT-003 | THE SYSTEM SHALL render root notes distinctly with shape and text in addition to colour. | US-001, US-003, US-006 | Visual and accessibility tests |
+| FRT-004 | WHERE the core renderer receives a string array, THE SYSTEM SHALL render all supplied strings without hard-coded six-string geometry. | US-001, US-008 | Renderer unit tests |
+| FRT-005 | THE SYSTEM SHALL expose a structured, screen-reader-readable note list equivalent to each fretboard diagram. | US-001, US-006 | Axe and screen-reader review |
+| FRT-006 | WHEN handedness, tuning, capo, or display settings change, THE SYSTEM SHALL update every active fretboard from the same application state. | US-001 | Integration test |
+
+### Chords and progressions
+
+| ID | EARS requirement | Traces to | Verification |
+|---|---|---|---|
+| CHD-001 | THE SYSTEM SHALL allow root selection from twelve pitch classes and the chord qualities maj, min, 5, 7, maj7, m7, dim, dim7, m7b5, aug, sus2, sus4, add9, 6, m6, 9, maj9, and m9. | US-002 | Component test |
+| CHD-002 | THE SYSTEM SHALL allow the user to append, reorder, replace, and remove chords in an ordered progression. | US-002 | E2e progression test |
+| CHD-003 | WHEN active tuning and capo are known, THE SYSTEM SHALL generate chord voicings algorithmically from the chord's authored interval formula. | US-002 | Theory tests and source review |
+| CHD-004 | THE SYSTEM SHALL treat a candidate as playable only when it uses frets 0-24, sounds at least three strings, matches only chord tones, contains the root, covers required quality tones, and uses no more than four fingers. | US-002 | Golden and negative tests |
+| CHD-005 | THE SYSTEM SHALL treat a candidate as playable only when its non-open frets span no more than four frets and a monotonic fingering or valid partial/full barre assignment exists. | US-002 | Fingering solver tests |
+| CHD-006 | THE SYSTEM SHALL describe each accepted voicing with string-by-string fret or mute values, open strings, finger assignment, barre, base fret, and physical fret span. | US-002 | Model and UI tests |
+| CHD-007 | THE SYSTEM SHALL deduplicate structurally identical voicings and return all remaining voicings accepted by CHD-004 and CHD-005. | US-002 | Generator property test |
+| CHD-008 | THE SYSTEM SHALL order voicings by deterministic difficulty score and then by lowest physical fret. | US-002 | Stable-order unit test |
+| CHD-009 | WHEN filters change, THE SYSTEM SHALL filter voicings by open strings, barre, neck region, or computed difficulty without recalculating chord identity. | US-002 | Component test |
+| CHD-010 | IF no playable voicing satisfies a chord, tuning, capo, and filter combination, THEN THE SYSTEM SHALL show an explicit no-results state and available recovery actions. | US-002 | Negative e2e test |
+| CHD-011 | THE SYSTEM SHALL permit one voicing to be selected for each progression chord and SHALL preserve that selection through reopen. | US-002 | Persistence e2e |
+| CHD-012 | THE SYSTEM SHALL allow saved progressions to be named, listed, renamed, reordered, deleted, and reopened. | US-002 | CRUD e2e |
+| CHD-013 | WHEN a key is set, THE SYSTEM SHALL display a Roman-numeral interpretation of each progression chord in that key. | US-002, US-005 | Theory integration test |
+| CHD-014 | WHEN a supported common template is selected, THE SYSTEM SHALL fill a progression with I-V-vi-IV, ii-V-I, or 12-bar blues chords in the selected key. | US-002, US-005 | Parameterized e2e |
+| CHD-015 | THE SYSTEM SHALL not rely on an imported or copied chord-shape dataset for generated voicings. | US-008 | Source and dependency audit |
+
+### Scales and positions
+
+| ID | EARS requirement | Traces to | Verification |
+|---|---|---|---|
+| SCA-001 | THE SYSTEM SHALL offer major, natural minor, harmonic minor, melodic minor, major pentatonic, minor pentatonic, major blues, minor blues, Ionian, Dorian, Phrygian, Lydian, Mixolydian, Aeolian, Locrian, whole tone, and harmonic major scales. | US-003 | Definition test |
+| SCA-002 | THE SYSTEM SHALL allow any of twelve roots with sharp or flat spelling and SHALL expose a short scale description. | US-003 | UI and theory tests |
+| SCA-003 | THE SYSTEM SHALL provide whole-neck and numbered-position scale views. | US-003 | E2e view switch |
+| SCA-004 | WHEN a pentatonic or blues scale is shown, THE SYSTEM SHALL number five positions using the five parent pentatonic degrees as anchors. | US-003 | Position unit tests |
+| SCA-005 | WHEN a seven-note scale is shown, THE SYSTEM SHALL number seven positions using each scale degree in ascending order on the physical low string as an anchor. | US-003 | Position unit tests |
+| SCA-006 | THE SYSTEM SHALL assign position 1 to the root occurrence on the physical low string at the lowest fret at or above the capo in the first octave, then SHALL number later positions by ascending anchor. | US-003 | Cross-tuning tests |
+| SCA-007 | WHEN A minor pentatonic is selected in standard tuning with capo 0, THE SYSTEM SHALL show position 1 at frets 5-8 with C, D, E, G, and A as its scale pitch classes. | US-003 | Golden acceptance test |
+| SCA-008 | THE SYSTEM SHALL offer note-name, interval, and scale-degree labels and SHALL allow root highlighting and non-scale notes to be shown or hidden. | US-003 | Component tests |
+| SCA-009 | WHEN tuning, capo, handedness, or spelling changes, THE SYSTEM SHALL recalculate all scale notes and positions from the shared theory state. | US-003 | Integration test |
+| SCA-010 | THE SYSTEM SHALL encode the active scale, root, view, position, and supported display settings in a shareable client-readable URL. | US-003, US-005 | Deep-link e2e |
+| SCA-011 | IF a scale deep link contains invalid or unsupported values, THEN THE SYSTEM SHALL use documented defaults and display a visible, dismissible validation message. | US-003 | Invalid-link e2e |
+
+### Note trainer
+
+| ID | EARS requirement | Traces to | Verification |
+|---|---|---|---|
+| TRN-001 | THE SYSTEM SHALL provide find-note-on-string, name-highlighted-note, and find-all-instances practice modes. | US-004 | E2e mode tests |
+| TRN-002 | THE SYSTEM SHALL allow quiz configuration by selected strings, fret range, and accidental policy. | US-004 | Component tests |
+| TRN-003 | WHEN an answer is submitted, THE SYSTEM SHALL distinguish the selected answer from the correct answer with text and shape, not colour alone. | US-004, US-006 | Accessibility e2e |
+| TRN-004 | THE SYSTEM SHALL calculate and display score, current streak, best streak, attempts, and correct-answer rate for a practice session. | US-004 | Unit and e2e tests |
+| TRN-005 | THE SYSTEM SHALL persist cumulative trainer progress in local browser storage without an account. | US-004, US-007 | Persistence tests |
+| TRN-006 | THE SYSTEM SHALL make the quiz fully operable without audio or a microphone. | US-004, US-006 | Keyboard-only e2e |
+| TRN-007 | WHEN the user requests a progress reset, THE SYSTEM SHALL require confirmation and remove only trainer statistics. | US-004, US-007 | Destructive-action e2e |
+
+### Circle of fifths and key explorer
+
+| ID | EARS requirement | Traces to | Verification |
+|---|---|---|---|
+| KEY-001 | THE SYSTEM SHALL render an interactive circle of fifths with the twelve major keys and their relative minor keys. | US-005 | Component test |
+| KEY-002 | WHEN a key is selected, THE SYSTEM SHALL show its key signature and diatonic triads with Roman numerals. | US-005 | Theory golden test |
+| KEY-003 | WHEN a key is selected, THE SYSTEM SHALL show the relative major or minor key. | US-005 | Parameterized test |
+| KEY-004 | THE SYSTEM SHALL provide links from a selected key to the corresponding chord-template and scale views. | US-002, US-005 | Navigation e2e |
+| KEY-005 | THE SYSTEM SHALL apply the active sharp/flat preference consistently within the circle, except where an established key signature requires fixed spelling. | US-005 | Spelling tests |
+
+### Settings and browser persistence
+
+| ID | EARS requirement | Traces to | Verification |
+|---|---|---|---|
+| DAT-001 | THE SYSTEM SHALL provide global tuning, capo, handedness, accidental, and theme settings. | US-001, US-007 | Settings e2e |
+| DAT-002 | THE SYSTEM SHALL persist app data only in `localStorage` under the `fretarium:state` namespace with an explicit schema version. | US-002, US-004, US-007 | Storage inspection |
+| DAT-003 | WHEN stored data is read, THE SYSTEM SHALL validate its complete shape and SHALL migrate known older schema versions in pure code. | US-007 | Migration and malformed-data tests |
+| DAT-004 | WHEN persisted data is loaded, THE SYSTEM SHALL prevent browser-only values from creating SSR/client hydration mismatches. | US-006, US-007 | Console and hydration e2e |
+| DAT-005 | IF storage is unavailable, denied, full, or throws, THEN THE SYSTEM SHALL keep the app usable for the current session and display a visible persistence warning. | US-007 | Browser fault-injection tests |
+| DAT-006 | WHEN export is requested, THE SYSTEM SHALL download validated app data as versioned JSON. | US-007 | Download schema test |
+| DAT-007 | WHEN import is attempted, THE SYSTEM SHALL validate size, schema, version, and every record before replacing any current data. | US-007 | Valid/invalid import matrix |
+| DAT-008 | IF an import is invalid, THEN THE SYSTEM SHALL report path-specific validation errors and preserve existing data. | US-007 | Negative import test |
+| DAT-009 | THE SYSTEM SHALL state on the settings page and in README that saved data exists only in this browser and is not synchronized. | US-007 | Content inspection |
+| THM-001 | THE SYSTEM SHALL offer dark, light, and system-following themes. | US-006 | Theme tests |
+| THM-002 | WHEN a theme is restored, THE SYSTEM SHALL apply it before first paint and SHALL not flash the wrong theme. | US-006 | Playwright visual/timing test |
+
+### PWA and offline behavior
+
+| ID | EARS requirement | Traces to | Verification |
+|---|---|---|---|
+| PWA-001 | THE SYSTEM SHALL publish an installable web manifest whose `start_url`, `scope`, and icons use the configured base path. | US-006 | Manifest and installability test |
+| PWA-002 | THE SYSTEM SHALL register a same-origin service worker at `<basePath>/sw.js` with scope `<basePath>/`. | US-006 | Browser registration test |
+| PWA-003 | WHEN the user has completed the first online load, THE SYSTEM SHALL provide all v1 routes and required assets offline after installation of the active service worker. | US-006 | Offline Playwright test |
+| PWA-004 | WHEN a newer service worker is waiting, THE SYSTEM SHALL offer an update action and reload only after the user selects it. | US-006 | Workbox update simulation |
+| PWA-005 | IF service-worker registration or update fails, THEN THE SYSTEM SHALL keep online use available and display a visible offline-capability warning. | US-006 | Fault-injection test |
+| PWA-006 | THE SYSTEM SHALL not use push notifications, background sync, remote precache sources, or third-party runtime endpoints for PWA behavior. | US-007 | Network and source audit |
+
+### Accessibility, responsiveness, and performance
+
+| ID | EARS requirement | Traces to | Verification |
+|---|---|---|---|
+| A11Y-001 | THE SYSTEM SHALL meet WCAG 2.2 AA for all v1 routes and interactive states. | US-006 | Automated and manual audit |
+| A11Y-002 | THE SYSTEM SHALL make every control operable by keyboard with a visible focus indicator. | US-006 | Keyboard e2e |
+| A11Y-003 | THE SYSTEM SHALL provide accessible names, descriptions, and an equivalent structured note list for every fretboard diagram. | US-006 | Axe and screen-reader test |
+| A11Y-004 | THE SYSTEM SHALL use text, labels, patterns, or shapes in addition to colour for note, state, and correctness signals. | US-006 | Visual/accessibility review |
+| A11Y-005 | THE SYSTEM SHALL respect reduced-motion preference by disabling nonessential animation and transitions. | US-006 | Emulated-media e2e |
+| UX-001 | THE SYSTEM SHALL remain usable at a 320 CSS-pixel viewport without horizontal page overflow. | US-006 | Mobile viewport e2e |
+| UX-002 | THE SYSTEM SHALL provide at least 44-by-44 CSS-pixel pointer targets for primary mobile controls. | US-006 | Visual and DOM measurement |
+| UX-003 | WHEN a fretboard exceeds available width, THE SYSTEM SHALL provide contained horizontal scrolling or zoom without causing page overflow. | US-006 | Mobile e2e |
+| PERF-001 | THE SYSTEM SHALL lazy-load non-home feature code and keep initial route JavaScript at or below 250 kB compressed. | US-006 | Bundle budget check |
+| PERF-002 | THE SYSTEM SHALL score at least 90 for Lighthouse Performance, Accessibility, Best Practices, and SEO on the deployed release candidate at mobile settings. | US-006, US-008 | Lighthouse CI report |
+| PERF-003 | THE SYSTEM SHALL meet LCP at or below 2.5 seconds, INP at or below 200 ms, and CLS at or below 0.1 on the documented test profile. | US-006 | Lighthouse and browser metrics |
+| BRS-001 | THE SYSTEM SHALL support the latest two major releases of Chrome, Edge, Firefox, iOS Safari, and Android Chrome. | US-006 | Browser test matrix |
+
+### Privacy, resilience, and release
+
+| ID | EARS requirement | Traces to | Verification |
+|---|---|---|---|
+| PRV-001 | THE SYSTEM SHALL send no analytics, cookies, telemetry, advertising, fingerprinting, or application-data requests. | US-007 | Runtime network audit |
+| PRV-002 | THE SYSTEM SHALL make no external runtime requests for fonts, images, APIs, or data. | US-007 | Playwright request audit |
+| PRV-003 | THE SYSTEM SHALL use locally bundled or system assets only and SHALL document the applicable licence for every non-original asset. | US-007, US-008 | Source and license audit |
+| ERR-001 | IF a recoverable runtime error occurs, THEN THE SYSTEM SHALL show an actionable in-product message and SHALL preserve valid in-memory state where possible. | US-002, US-007 | Fault-injection tests |
+| I18N-001 | THE SYSTEM SHALL centralize user-facing strings in a dedicated source module even though localization is out of scope for v1. | US-008 | Source inspection |
+| DOC-001 | THE SYSTEM SHALL document purpose, live demo, screenshots, features, quick start, scripts, stack, roadmap, privacy, and MIT licence in README. | US-008 | Documentation review |
+| REL-001 | THE SYSTEM SHALL publish v1.0.0 with semantic versioning, a dated changelog, tagged source, release notes, and a verified Pages URL. | US-008 | Release checklist |
+
+## Edge-case matrix
+
+| ID | Condition | Expected behavior |
+|---|---|---|
+| EC-001 | B-sharp or C-flat spelling crosses an octave | Pitch class is correct; display follows the key or preference and raises/lowers the displayed octave only when needed. |
+| EC-002 | E-sharp or B-sharp is required by a key signature | The system does not simplify to F or C when correct key spelling requires the sharp. |
+| EC-003 | A custom tuning contains duplicate pitches | Tuning is valid when each entry is syntactically valid; chord and scale calculations treat strings independently. |
+| EC-004 | A custom tuning field is empty or outside the accepted note/octave range | Show a field error and retain the previous valid tuning. |
+| EC-005 | Capo is greater than 0 and an algorithm proposes an open chord | A capo-open string sounds at the physical capo fret and the diagram identifies the capo. |
+| EC-006 | A chord has no candidate within CHD-004/CHD-005 | Show the no-results state; do not fabricate a shape or relax constraints silently. |
+| EC-007 | Barre candidates overlap an open or muted string | Only a fingering with a valid contiguous partial/full barre is accepted. |
+| EC-008 | Many voicings exist | Render/paginate/virtualize the full sorted set without an arbitrary truncation. |
+| EC-009 | Progression is empty | Saving is disabled with an explanation; existing saved progressions remain unchanged. |
+| EC-010 | User deletes the selected progression | Confirm the action, remove only that record, and return to the progression list. |
+| EC-011 | Standard tuning A minor pentatonic position 1 | Show physical frets 5-8 with a root on low-string fret 5. |
+| EC-012 | A scale position window reaches fret 24 | Clip to 24, mark the clipped window, and do not create a 25th-fret marker. |
+| EC-013 | URL values include unknown scale/root/view values | Use documented defaults and show a dismissible deep-link warning. |
+| EC-014 | Trainer asks for all instances of a note | Treat every matching physical position in the configured range as required; duplicates are not alternate answers. |
+| EC-015 | `localStorage` throws `SecurityError` | Continue with in-memory state and display export/persistence guidance. |
+| EC-016 | `localStorage` throws quota exceeded | Keep the old persisted value, keep the new session state, and prompt export rather than claiming it saved. |
+| EC-017 | Stored JSON is corrupt or has a future schema version | Do not overwrite it automatically; offer read-only failure details, export of recoverable raw text if safe, and reset confirmation. |
+| EC-018 | Import is too large or includes unknown fields | Reject atomically with size/path validation errors and preserve current app data. |
+| EC-019 | Service worker caches an old bundle after an update | Show the waiting update once; activate and reload only on explicit user action. |
+| EC-020 | Offline request is for an uncached future route | Show an offline message and retain navigation to cached v1 routes. |
+| EC-021 | GitHub Pages uses `/fretarium/` | Every internal href, asset URL, manifest URL, icon URL, and SW scope includes the base path. |
+| EC-022 | System theme changes while manual override is active | Manual override wins; system change has no visual effect. |
+| EC-023 | Reduced motion is enabled | No nonessential transitions or animated quiz feedback are shown. |
+| EC-024 | Viewport is narrow or zoom is 200% | Controls reflow, fretboard scrolling is contained, and no focused control is clipped. |
+
+## Failure and privacy policy
+
+Fretarium shall never claim success when persistence, import, installation, or
+offline registration fails. Recoverable failures require a visible message and
+a usable online/session fallback. Browser errors are not sent to a remote
+service. Console diagnostics may be available in development but shall not
+include saved progression names or other user content in production logs.
+
+## Dependency and constraint graph
+
+```mermaid
+graph TD
+  A[Static hello-world deploy] --> B[CI and Pages baseline]
+  B --> C[Pure theory engine]
+  C --> D[Shared fretboard]
+  C --> E[Voicing generator]
+  C --> F[Scale-position engine]
+  D --> G[Chord UI]
+  D --> H[Scale UI]
+  D --> I[Trainer UI]
+  J[Validated persistence and theme] --> G
+  J --> H
+  J --> I
+  B --> K[PWA and service worker]
+  G --> L[Accessibility and performance gate]
+  H --> L
+  I --> L
+  K --> L
+  L --> M[v1.0.0 release]
+```
+
+Key constraints are a framework-free theory boundary, no runtime backend, a
+GitHub Pages sub-path, no runtime external requests, and browser-only storage.
+The associated risks and mitigations are recorded in `design.md`.
+
+## Confidence score
+
+**84% (medium confidence).** The user flows, repository policy, privacy
+boundary, and static platform are concrete. The score is not higher because
+generated fingering quality, cross-tuning position geometry, static service
+worker scope, and no-flash local persistence need focused implementation proof.
+The plan handles that uncertainty with proof-of-concept gates before dependent
+features rather than with assumed behavior.
+
+## Open questions for approval
+
+| ID | Question | Planned default |
+|---|---|---|
+| OQ-001 | Is 7/8-string support part of the first release? | No; six-string product UI only. |
+| OQ-002 | Where should these specifications move once the repo exists? | `docs/specs/`. |
+| OQ-003 | Are the four Lighthouse category thresholds 90+? | Yes. |
+| OQ-004 | Is a custom domain in scope for v1? | No; use `snuggless.github.io/fretarium/`. |
+
+## Out of scope for v1
+
+- Microphone tuner and pitch recognition
+- Metronome and timing tools
+- Audio playback for chords or scales
+- Backing tracks
+- Print or PDF chord sheets
+- Accounts, cloud sync, or cross-device sharing of saved state
+- Tab editor
+- Product UI for 7/8-string instruments
