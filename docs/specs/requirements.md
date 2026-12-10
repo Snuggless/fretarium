@@ -72,6 +72,9 @@ make otherwise unbounded requests testable.
 | OSS-008 | THE SYSTEM SHALL provide contribution labels, issue-label descriptions, and seeded `good first issue` work. | US-008 | Issue-label inspection |
 | OSS-009 | IF a third-party font, icon, dataset, or other distributable asset is used, THEN THE SYSTEM SHALL include compatible licensing and attribution. | US-008 | License audit |
 | OSS-010 | THE SYSTEM SHALL prohibit copied proprietary chord charts or voicing datasets in source control and documentation. | US-008 | Review and source audit |
+| OSS-011 | THE SYSTEM SHALL document repository health, live deployment, licensing, and visual identity at the top of README. | US-008 | Documentation and asset-link review |
+| OSS-012 | WHEN a change targets the default branch, THE SYSTEM SHALL require a pull request and one approving review before merge. | US-008 | Ruleset inspection and protected-merge test |
+| OSS-013 | WHILE branch protection is active, THE SYSTEM SHALL block force pushes and deletion, resolve review conversations, dismiss stale approvals, and require required checks. | US-008 | Ruleset inspection |
 
 ### Application and static-delivery architecture
 
@@ -89,6 +92,7 @@ make otherwise unbounded requests testable.
 | ARC-010 | WHEN a pull request is opened or updated, THE SYSTEM SHALL run lint, strict type checking, unit tests, static export, and Playwright checks. | US-008 | CI workflow test |
 | ARC-011 | WHEN `main` is updated, THE SYSTEM SHALL deploy the static export to GitHub Pages with official Pages actions. | US-006, US-008 | Deploy workflow and smoke test |
 | ARC-012 | BEFORE feature work depends on Pages routing, THE SYSTEM SHALL deploy a static hello-world page and prove sub-path navigation and asset loading. | US-006, US-008 | First-deploy acceptance test |
+| ARC-013 | WHEN a pull request changes dependencies, THE SYSTEM SHALL reject newly introduced high-severity vulnerabilities and GPL/AGPL licenses. | US-008 | Dependency-review action and fixture test |
 
 ### Notes, tuning, and fretboard
 

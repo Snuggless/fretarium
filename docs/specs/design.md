@@ -193,9 +193,29 @@ The static build performs:
 
 The PR CI workflow runs checkout, setup-node, dependency install, lint,
 type-check, unit test with coverage, static build, static artifact validation,
-and Playwright. The `main` deploy workflow additionally uses
+dependency review, and Playwright. The `main` deploy workflow additionally uses
 `actions/configure-pages`, `actions/upload-pages-artifact`, and
 `actions/deploy-pages` with least-privilege permissions.
+
+### Default-branch governance
+
+The importable ruleset at `.github/rulesets/main-protection.json` targets the
+default branch by ref name. It requires a pull request, one approving review,
+resolved review conversations, a branch current with the base, and the
+`quality` check. A push to an approved pull request dismisses the approval, and
+force pushes and branch deletion are blocked.
+
+The required check remains a single `Quality / quality` workflow job so every
+existing format, lint, type, test, export, and browser step is atomic for merge
+purposes. Dependency review runs only for pull-request events inside that same
+job and rejects newly introduced high-severity vulnerabilities and GPL/AGPL
+licenses. The ruleset intentionally contains no bypass actors. GitHub does not
+encode an informal "contributor" reviewer class, so the repository must grant
+another trusted user permission to submit an eligible review.
+
+README uses a repository-local original SVG banner and badges linking to the
+quality workflow, Pages workflow, deployed site, and MIT licence. The banner
+contains no external font or asset references.
 
 ## Domain model
 
@@ -1037,6 +1057,31 @@ infrastructure, and cache generation must be base-path aware.
 
 **Review.** Reassess if the generated precache exceeds the documented size
 budget or a future Next release changes export layout.
+
+### Decision 7 - Protected pull requests and atomic quality - 2026-12-10
+
+**Decision.** Require one approving review and the single `quality` check for
+the default branch, with stale approvals dismissed and no ruleset bypass.
+
+**Context.** Required quality steps already run together, but `main` has no
+ruleset and the repository must reject direct or unreviewed updates.
+
+**Options.** Protect individual workflow steps as separate checks gives finer
+visibility but weakens atomicity and expands ruleset maintenance. A branch
+protection rule is simpler but less portable than an importable ruleset.
+Requiring Code Owner review cannot be satisfied by a sole Code Owner approving
+their own work.
+
+**Rationale.** One stable required check covers the full quality chain, while
+one general eligible review supports maintainers and trusted contributors
+without granting a bypass.
+
+**Impact.** A second eligible reviewer must exist before pull requests can
+merge. Dependency changes add security and license review to the critical
+path, and the ruleset must be imported before protection takes effect.
+
+**Review.** Reassess when the repository gains formal teams or a reviewer model
+that can encode narrower eligibility.
 
 ## Requirement coverage
 

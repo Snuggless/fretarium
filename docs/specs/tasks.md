@@ -109,14 +109,17 @@ assets, links, and workflows prove the hosting model before feature work.
 ### T-005 - Establishing pull-request CI
 
 - **Description:** Add PR CI for lint, type-check, Vitest, static export, export
-  path assertions, and initial Playwright; upload artifacts and keep permissions
-  minimal.
+  path assertions, Playwright, and dependency security/license review; upload
+  artifacts, keep permissions minimal, and provide an importable default-branch
+  ruleset requiring one approval and the atomic `quality` check.
 - **Expected outcome:** An invalid type, lint, test, export, or browser path
-  cannot merge without visible evidence.
+  cannot merge without visible evidence, and an unreviewed or stale pull
+  request cannot merge to the protected default branch.
 - **Dependencies:** T-003, T-004.
-- **Requirement IDs:** ARC-009, ARC-010.
+- **Requirement IDs:** OSS-012, OSS-013, ARC-009, ARC-010, ARC-013.
 - **Verification:** Intentional branch checks for one passing and one failing
-  run; Playwright executes against `out`.
+  run; Playwright executes against `out`; the ruleset JSON is inspected and a
+  protected test pull request proves one-review and current-branch behavior.
 
 ## Phase 3 - Pure theory engine and risk gates
 
@@ -435,14 +438,15 @@ is clean, every v1 gate passes, and a tagged v1.0.0 is live.
 ### T-028 - Finalizing project and user documentation
 
 - **Description:** Replace README skeleton with what/why, demo, screenshots,
-  complete features, quick start, scripts, stack, roadmap/Later, privacy,
-  browser matrix, and licence. Move approved planning artifacts to
+  an original banner, CI/deployment badges, complete features, quick start,
+  scripts, stack, roadmap/Later, privacy, browser matrix, and licence. Move
+  approved planning artifacts to
   `docs/specs/`; complete contribution/release security guidance.
 - **Expected outcome:** Users and contributors can understand, run, validate, and
   safely extend the app without inferring undocumented behavior.
 - **Dependencies:** T-002, T-025, T-026, T-027.
-- **Requirement IDs:** OSS-003, OSS-007, OSS-008, OSS-009, OSS-010, DAT-009,
-  PRV-003, I18N-001, DOC-001.
+- **Requirement IDs:** OSS-003, OSS-007, OSS-008, OSS-009, OSS-010, OSS-011,
+  DAT-009, PRV-003, I18N-001, DOC-001.
 - **Verification:** Fresh-clone quick start, broken-link check, spec/doco diff,
   screenshot update, and peer documentation review.
 
@@ -487,10 +491,10 @@ is clean, every v1 gate passes, and a tagged v1.0.0 is live.
 
 | Requirement group | Primary task IDs |
 |---|---|
-| BRD-001, OSS-001 through OSS-010 | T-000, T-001, T-002, T-028, T-029 |
+| BRD-001, OSS-001 through OSS-013 | T-000, T-001, T-002, T-005, T-028, T-029 |
 | ARC-001 through ARC-003, ARC-006, I18N-001 | T-003 |
 | ARC-004 through ARC-008, ARC-011 through ARC-012 | T-004 |
-| ARC-009 through ARC-010 | T-005 |
+| ARC-009 through ARC-010, ARC-013 | T-005 |
 | THY-001 through THY-004 | T-006 |
 | THY-005 through THY-006 | T-007 |
 | CHD-001, CHD-003 through CHD-008, CHD-015 | T-008, T-016 |

@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="360" viewBox="0 0 1280 360" role="img" aria-labelledby="title description">
+  <title id="title">Fretarium</title>
+  <desc id="description">Fretarium lettering beside a stylized six-string guitar fretboard.</desc>
+  <defs>
+    <linearGradient id="background" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f3ead7"/>
+      <stop offset="1" stop-color="#e6d6ba"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#b85d08"/>
+      <stop offset="1" stop-color="#e6a23f"/>
+    </linearGradient>
+    <linearGradient id="fret" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#7b6951"/>
+      <stop offset="0.5" stop-color="#e2c995"/>
+      <stop offset="1" stop-color="#76634b"/>
+    </linearGradient>
+  </defs>
+  <rect width="1280" height="360" rx="32" fill="url(#background)"/>
+  <g transform="translate(72 72)">
+    <text x="0" y="84" fill="#211c16" font-family="Aptos, 'Segoe UI', Arial, sans-serif" font-size="72" font-weight="750" letter-spacing="-2">Fretarium</text>
+    <rect x="2" y="116" width="390" height="8" rx="4" fill="url(#accent)"/>
+    <text x="2" y="167" fill="#655844" font-family="Aptos, 'Segoe UI', Arial, sans-serif" font-size="25" font-weight="500">Privacy-first, offline guitar theory</text>
+  </g>
+  <g transform="translate(640 62)">
+    <rect width="536" height="236" rx="18" fill="#35271b" stroke="#211911" stroke-width="3"/>
+    <g stroke="url(#fret)" stroke-width="4">
+      <path d="M72 28V208"/>
+      <path d="M136 28V208"/>
+      <path d="M200 28V208"/>
+      <path d="M264 28V208"/>
+      <path d="M328 28V208"/>
+      <path d="M392 28V208"/>
+      <path d="M456 28V208"/>
+    </g>
+    <g stroke="#e8dec9" stroke-width="2">
+      <path d="M28 52H508"/>
+      <path d="M28 79H508"/>
+      <path d="M28 106H508"/>
+      <path d="M28 133H508"/>
+      <path d="M28 160H508"/>
+      <path d="M28 187H508"/>
+    </g>
+    <g fill="url(#accent)">
+      <circle cx="104" cy="52" r="11"/>
+      <circle cx="168" cy="106" r="11"/>
+      <circle cx="232" cy="79" r="11"/>
+      <circle cx="296" cy="160" r="11"/>
+      <circle cx="360" cy="133" r="11"/>
+      <circle cx="424" cy="187" r="11"/>
+    </g>
+    <g fill="#aa9777">
+      <circle cx="200" cy="220" r="4"/>
+      <circle cx="328" cy="220" r="4"/>
+      <circle cx="264" cy="220" r="4"/>
+    </g>
+  </g>
+</svg>
