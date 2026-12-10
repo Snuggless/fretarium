@@ -1,0 +1,65 @@
+name: Bug report
+description: Report a reproducible Fretarium problem
+title: "[Bug]: "
+labels:
+  - bug
+  - needs triage
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Do not include saved progression names, imported JSON, or other private
+        browser data. Security issues belong in a private advisory.
+  - type: input
+    id: version
+    attributes:
+      label: Fretarium version
+      description: Version shown in Settings and the commit or Pages deployment.
+      placeholder: v1.0.0
+    validations:
+      required: true
+  - type: dropdown
+    id: browser
+    attributes:
+      label: Browser
+      options:
+        - Chrome
+        - Edge
+        - Firefox
+        - iOS Safari
+        - Android Chrome
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Steps to reproduce
+      description: Minimal numbered steps and the smallest relevant tuning/settings.
+      placeholder: |
+        1. Open ...
+        2. Select ...
+        3. Observe ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior
+    validations:
+      required: true
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Confirmation
+      options:
+        - label: I can reproduce this on the latest deployed version.
+          required: true
+        - label: I did not include private browser data or secrets.
+          required: true

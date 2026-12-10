@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security vulnerability
+    url: https://github.com/Snuggless/fretarium/security/advisories/new
+    about: Report security issues privately instead of opening a public issue.
+  - name: Specification
+    url: https://github.com/Snuggless/fretarium/tree/main/docs/specs
+    about: Review the approved requirements, design, and traceability plan.

@@ -1,0 +1,38 @@
+name: Feature request
+description: Propose a scoped Fretarium improvement
+title: "[Feature]: "
+labels:
+  - enhancement
+  - needs triage
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Review the v1 non-goals in the approved requirements. Audio, tuner,
+        metronome, print/PDF, cloud sync, accounts, and tab editing are Later.
+  - type: textarea
+    id: problem
+    attributes:
+      label: User problem
+      description: What task is difficult and in what instrument/practice context?
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: Desired outcome
+      description: Describe observable behavior without prescribing an implementation.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: State testable conditions, accessibility, and offline behavior.
+    validations:
+      required: true
+  - type: textarea
+    id: constraints
+    attributes:
+      label: Constraints or alternatives
+      description: Include privacy, Pages, mobile, and migration concerns.
