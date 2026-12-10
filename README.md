@@ -31,14 +31,6 @@ The v1 product includes:
 - Validated JSON import/export and versioned local-only persistence
 - Offline PWA behavior under a GitHub Pages sub-path
 
-## Screenshots
-
-![Fretarium workbench on desktop](docs/images/fretarium-home-desktop.png)
-
-![Fretarium workbench on a phone](docs/images/fretarium-home-mobile.png)
-
-![Fretarium note trainer in dark mode](docs/images/fretarium-trainer-mobile-dark.png)
-
 ## Privacy
 
 Fretarium has no backend, account, analytics, cookie, telemetry, advertising,
