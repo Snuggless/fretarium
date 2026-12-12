@@ -4,12 +4,12 @@
 
 [![Quality](https://github.com/Snuggless/fretarium/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Snuggless/fretarium/actions/workflows/ci.yml)
 [![Deploy Pages](https://github.com/Snuggless/fretarium/actions/workflows/pages.yml/badge.svg?branch=main)](https://github.com/Snuggless/fretarium/actions/workflows/pages.yml)
-[![Live site](https://img.shields.io/badge/live_site-open-1f6feb)](https://snuggless.github.io/fretarium/)
+[![Live site](https://img.shields.io/badge/live_site-open-1f6feb)](https://fretarium.com/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-2ea043)](LICENSE)
 
 Privacy-first, offline guitar theory for the modern fretboard.
 
-[Open Fretarium](https://snuggless.github.io/fretarium/) ·
+[Open Fretarium](https://fretarium.com/) ·
 [Requirements](docs/specs/requirements.md) ·
 [Design](docs/specs/design.md) ·
 [Task plan](docs/specs/tasks.md)
@@ -55,7 +55,8 @@ npm run dev
 
 Open `http://localhost:3000`.
 
-The local preview uses an empty base path. To mirror GitHub Pages:
+The local preview uses an empty base path. To preview the optional
+`/fretarium` sub-path build:
 
 ```bash
 npm run build:pages

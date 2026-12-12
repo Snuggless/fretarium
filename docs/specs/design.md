@@ -32,8 +32,8 @@ alone.
 - Provide one accessible fretboard renderer for all feature surfaces.
 - Build a fully static GitHub Pages site with no application backend.
 - Keep saved data and all runtime behavior local to the user's browser.
-- Make a GitHub Pages sub-path deployment a day-one constraint, not a release
-  cleanup item.
+- Make the custom-domain root the production target and retain GitHub Pages
+  sub-path support for explicit compatibility builds.
 - Give contributors a small, documented module boundary and traceable tests.
 
 ## Non-goals
@@ -160,10 +160,12 @@ const nextConfig = {
 } satisfies NextConfig;
 ```
 
-The local environment uses an empty base path. The Pages workflow sets
-`NEXT_PUBLIC_BASE_PATH=/fretarium`. Every build-time helper normalizes and
-validates this value; a runtime environment variable is not supported because
-the exported files are immutable.
+The local environment and production custom-domain build use an empty base
+path. The Pages workflow leaves `NEXT_PUBLIC_BASE_PATH` empty so assets and
+routes resolve from `https://fretarium.com/`. Explicit `/fretarium` builds
+remain available for sub-path compatibility checks. Every build-time helper
+normalizes and validates this value; a runtime environment variable is not
+supported because the exported files are immutable.
 
 The design bans:
 
@@ -182,7 +184,8 @@ single `assetPath()` helper, not string concatenation spread across components.
 The static build performs:
 
 1. `next build` with `output: 'export'`.
-2. Validation that `out/fretarium` is not accidentally nested when the
+2. Validation that root builds emit root-relative assets, and that optional
+   `/fretarium` builds do not accidentally nest `out/fretarium` when the
    `basePath` is already reflected in emitted URL references.
 3. Generation of a base-path-aware manifest and Workbox service worker inside
    `out`.
@@ -784,8 +787,8 @@ copy of saved data is required.
 
 The first PWA merge requires Playwright evidence that:
 
-- `serviceWorker.ready` controls the `/fretarium/` page.
-- The registration scope equals `/fretarium/`.
+- `serviceWorker.ready` controls the `/` page.
+- The registration scope equals `/`.
 - Each v1 route reloads with the browser offline.
 - The service worker makes no external request.
 - A simulated newer worker remains waiting until the update action.
@@ -939,20 +942,23 @@ Required suites:
 
 ## Decision records
 
-### Decision 1 - Static export and Pages - 2026-12-10
+### Decision 1 - Static export and Pages - 2026-12-10 (updated 2026-12-12)
 
-**Decision.** Build with Next.js static export and deploy only `out` to GitHub
-Pages under `/fretarium/`.
+**Decision.** Build with Next.js static export and deploy only `out` to the
+root of `https://fretarium.com/`. Preserve `/fretarium` as an explicit
+compatibility build path.
 
 **Context.** The app needs shareable URLs and a modern component stack but no
-server, account, or remote data. Pages project sites add a permanent sub-path.
+server, account, or remote data. The custom domain serves the project at its
+origin root, while the legacy GitHub Pages URL redirects to that domain.
 
 **Options.** A Vercel/server deployment is simpler for Next but violates the
 hosting constraint. Plain Vite is static but discards the requested Next.js
 App Router requirement. Static Next is the narrow compatible option.
 
-**Rationale.** It meets the requested stack and ownership model while forcing
-the hardest path problem to be proven first.
+**Rationale.** It meets the requested stack and ownership model while ensuring
+production links and assets resolve at the custom-domain root; the shared
+base-path helper retains sub-path compatibility.
 
 **Impact.** Build-time URL planning is mandatory, route handlers are banned, and
 Pages-specific workflow permissions are needed.
@@ -1099,7 +1105,8 @@ Approval of this design accepts:
 - Degree-anchored position rules.
 - `docs/specs/` as the future repository location.
 - Lighthouse category score 90 and the stated Core Web Vitals limits.
-- GitHub Pages without a custom domain for v1.
+- GitHub Pages at `https://fretarium.com/`, with `/fretarium` compatibility
+  builds.
 
 Changing one of these after implementation begins requires re-estimating the
 dependent tasks and updating all three specification files.

@@ -24,8 +24,9 @@ required for local development.
 - Keep product data in the versioned, validated browser-storage boundary.
 - Do not add server routes, server actions, middleware, request-time rendering,
   analytics, telemetry, remote fonts, remote assets, or runtime APIs.
-- Preserve the `/fretarium` base path in routes, public assets, manifest, and
-  service-worker code.
+- Preserve the configured base path in routes, public assets, manifest, and
+  service-worker code. Production uses the empty base path at `fretarium.com`;
+  `/fretarium` remains supported for explicit sub-path builds.
 - Maintain keyboard, screen-reader, reduced-motion, dark-theme, 320-pixel, and
   200%-zoom behavior.
 - Centralize new user-facing strings in `lib/strings`.

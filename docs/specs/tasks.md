@@ -87,24 +87,26 @@ reproducible npm tooling, and passing contribution checks.
 
 ## Phase 2 - Static Pages deployment and CI
 
-**Phase acceptance.** A hello-world release is deployed below `/fretarium/`;
-assets, links, and workflows prove the hosting model before feature work.
+**Phase acceptance.** A hello-world release is deployed at the root of
+`https://fretarium.com/`; assets and links work there, and an explicit
+`/fretarium` build proves sub-path compatibility.
 
 ### T-004 - Deploying the static hello-world proof
 
 - **Description:** Add the Next.js static export configuration, build-time base
   path helper, trailing slash behavior, unoptimized images, `.nojekyll`,
   hello-world page, and official Pages deploy workflow.
-- **Expected outcome:** `snuggless.github.io/fretarium/` serves a static page
-  whose page, chunk, stylesheet, and future public-asset URLs all work below
-  the base path.
+- **Expected outcome:** `https://fretarium.com/` serves the static page with
+  root-relative route, chunk, stylesheet, and public-asset URLs. The legacy
+  `snuggless.github.io/fretarium/` URL redirects to the custom domain.
 - **Dependencies:** T-003.
 - **Requirement IDs:** ARC-004, ARC-005, ARC-006, ARC-007, ARC-008, ARC-011,
   ARC-012.
-- **Verification:** Local root build, local sub-path build, deployed smoke test,
-  and generated-tree assertions.
-- **Risk:** **High - Pages base path.** Stop all dependent UI work if the
-  deployed URL or asset requests are incorrect.
+- **Verification:** Local root build and static validation, explicit sub-path
+  build and validation, deployed custom-domain smoke test, and generated-tree
+  assertions.
+- **Risk:** **High - Root and sub-path URLs.** Stop dependent work if the
+  deployed root or explicit sub-path asset requests are incorrect.
 
 ### T-005 - Establishing pull-request CI
 
@@ -479,11 +481,11 @@ is clean, every v1 gate passes, and a tagged v1.0.0 is live.
 
 | Gate | Owner evidence | Blocks |
 |---|---|---|
-| RG-001 Pages path | T-004 deployed artifact and URL request list | All route work |
+| RG-001 Production root and sub-path compatibility | T-004 artifact and URL request list | All route work |
 | RG-002 Voicing quality | T-008 fixture report and musician review | T-016 |
 | RG-003 Scale positions | T-009 fixtures and musician review | T-018 |
 | RG-004 Hydration/theme | T-012 storage/theme Playwright matrix | Feature providers using persistence |
-| RG-005 Offline PWA | T-024 offline route matrix under `/fretarium/` | T-030 |
+| RG-005 Offline PWA | T-024 offline route matrix at root and optional `/fretarium/` | T-030 |
 | RG-006 Accessibility | T-025 WCAG 2.2 AA evidence | T-030 |
 | RG-007 Performance | T-026 budgets and Lighthouse report | T-030 |
 
@@ -543,7 +545,7 @@ into signoff.
 | T-001 | Complete — public Snuggless/fretarium repository and MIT 2026 licence |
 | T-002 | Complete — governance, templates, labels, Dependabot, and seeded issues |
 | T-003 | Complete — pinned Node/npm/Next/React/TypeScript/Tailwind/test tooling |
-| T-004 | Complete — Pages base-path deployment proven remotely |
+| T-004 | In progress — custom-domain root build configured; deployed smoke test pending |
 | T-005 | Complete — pull-request CI and static artifact gates configured |
 | T-006 | Complete — pure pitch, spelling, transposition, and tuning engine |
 | T-007 | Complete — physical capo and handedness semantics |

@@ -36,9 +36,10 @@ Use the committed versions in `package.json`, `package-lock.json`, `.nvmrc`, and
 ## Architecture invariants
 
 - Keep production delivery to Next.js static export and deploy the generated
-  `out/` tree to GitHub Pages under `/fretarium`. Preserve an empty local base
-  path and normalize every route, public asset, manifest, and service-worker
-  URL with the shared base-path handling.
+  `out/` tree to the root of `https://fretarium.com/`. Leave
+  `NEXT_PUBLIC_BASE_PATH` empty for production; retain `/fretarium` support for
+  explicit sub-path builds. Normalize every route, public asset, manifest, and
+  service-worker URL with the shared base-path handling.
 - Do not add route handlers, middleware, server actions, ISR, redirects,
   rewrites, request-time rendering, or other runtime server dependencies.
 - Keep `lib/theory/` free of React, Next.js, DOM, browser storage, URL, service-
@@ -109,10 +110,10 @@ Start local development with `npm run dev`.
 | Verify an export       | `npm run validate:static`                      |
 | Generate icons         | `npm run icons:generate`                       |
 
-For the Pages-equivalent preview, run `npm run build:pages`, set
-`NEXT_PUBLIC_BASE_PATH=/fretarium`, then run `npm run preview`. Run the smallest
-focused test while iterating. Before review, run every quality command relevant
-to the changed risk. The documented cross-cutting sequence is:
+For a `/fretarium` sub-path compatibility preview, run `npm run build:pages`,
+set `NEXT_PUBLIC_BASE_PATH=/fretarium`, then run `npm run preview`. Run the
+smallest focused test while iterating. Before review, run every quality command
+relevant to the changed risk. The documented cross-cutting sequence is:
 
 ```bash
 npm run format
