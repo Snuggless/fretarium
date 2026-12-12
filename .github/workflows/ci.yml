@@ -55,7 +55,7 @@ jobs:
       - name: Unit and component tests
         run: npm run test:coverage
 
-      - name: Build Pages export
+      - name: Build sub-path compatibility export
         run: npm run build
 
       - name: Verify static artifact
@@ -69,6 +69,21 @@ jobs:
 
       - name: Lighthouse budgets
         run: npm run lighthouse
+
+      - name: Build production root export
+        env:
+          NEXT_PUBLIC_BASE_PATH: ""
+        run: npm run build
+
+      - name: Verify production root artifact
+        env:
+          NEXT_PUBLIC_BASE_PATH: ""
+        run: npm run validate:static
+
+      - name: Test production root routes and offline behavior
+        env:
+          NEXT_PUBLIC_BASE_PATH: ""
+        run: npm run e2e -- tests/e2e/pwa.spec.ts --project=desktop-chromium
 
       - name: Upload test evidence
         if: always()

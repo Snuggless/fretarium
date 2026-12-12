@@ -31,7 +31,7 @@ statically to GitHub Pages, and stores user data only in the current browser.
 |---|---|
 | Product identity | Fretarium; repository `Snuggless/fretarium` |
 | Instrument support | Six-string guitar; renderer internals remain data-driven |
-| Hosting | GitHub Pages under `/fretarium/` with an overridable base path |
+| Hosting | GitHub Pages at `https://fretarium.com/`; explicit `/fretarium` sub-path builds remain supported |
 | Backend | None; static export and browser state only |
 | Audio | None; no microphone, playback, tuner, metronome, or recording |
 | i18n | Out of scope; all UI strings are centralized for later extraction |
@@ -84,14 +84,14 @@ make otherwise unbounded requests testable.
 | ARC-002 | THE SYSTEM SHALL pin the supported Node/npm toolchain and use a committed npm lockfile. | US-008 | Reproducible install |
 | ARC-003 | THE SYSTEM SHALL keep all music-theory behavior in a framework-free `lib/theory` module with no React or browser imports. | US-001, US-008 | Dependency and unit-test inspection |
 | ARC-004 | THE SYSTEM SHALL build with `output: 'export'`, `trailingSlash: true`, and `images.unoptimized: true`. | US-006, US-008 | Exported-tree inspection |
-| ARC-005 | THE SYSTEM SHALL derive `basePath` and `assetPrefix` from a build-time environment variable and SHALL default production Pages builds to `/fretarium`. | US-006, US-008 | Build at root and sub-path |
+| ARC-005 | THE SYSTEM SHALL derive `basePath` and `assetPrefix` from a build-time environment variable and SHALL use an empty base path for the production custom-domain root; explicit sub-path builds SHALL remain supported. | US-006, US-008 | Build at root and sub-path |
 | ARC-006 | THE SYSTEM SHALL not contain route handlers, middleware, server actions, ISR, rewrites, redirects, or request-time rendering. | US-006, US-008 | Static analysis and export |
 | ARC-007 | WHEN the exported site is served below a non-root path, THE SYSTEM SHALL resolve pages, assets, the manifest, and service worker below that path. | US-006 | Sub-path e2e test |
 | ARC-008 | THE SYSTEM SHALL include a `.nojekyll` marker in the exported Pages artifact. | US-008 | Artifact inspection |
 | ARC-009 | THE SYSTEM SHALL use Vitest and Testing Library for unit/component tests and Playwright for end-to-end tests. | US-008 | Test runs |
 | ARC-010 | WHEN a pull request is opened or updated, THE SYSTEM SHALL run lint, strict type checking, unit tests, static export, and Playwright checks. | US-008 | CI workflow test |
 | ARC-011 | WHEN `main` is updated, THE SYSTEM SHALL deploy the static export to GitHub Pages with official Pages actions. | US-006, US-008 | Deploy workflow and smoke test |
-| ARC-012 | BEFORE feature work depends on Pages routing, THE SYSTEM SHALL deploy a static hello-world page and prove sub-path navigation and asset loading. | US-006, US-008 | First-deploy acceptance test |
+| ARC-012 | BEFORE feature work depends on Pages routing, THE SYSTEM SHALL deploy a static hello-world page at the custom-domain root and prove route and asset loading; explicit sub-path builds SHALL also be validated. | US-006, US-008 | First-deploy acceptance test |
 | ARC-013 | WHEN a pull request changes dependencies, THE SYSTEM SHALL reject newly introduced high-severity vulnerabilities and GPL/AGPL licenses. | US-008 | Dependency-review action and fixture test |
 
 ### Notes, tuning, and fretboard
@@ -249,7 +249,7 @@ make otherwise unbounded requests testable.
 | EC-018 | Import is too large or includes unknown fields | Reject atomically with size/path validation errors and preserve current app data. |
 | EC-019 | Service worker caches an old bundle after an update | Show the waiting update once; activate and reload only on explicit user action. |
 | EC-020 | Offline request is for an uncached future route | Show an offline message and retain navigation to cached v1 routes. |
-| EC-021 | GitHub Pages uses `/fretarium/` | Every internal href, asset URL, manifest URL, icon URL, and SW scope includes the base path. |
+| EC-021 | Production GitHub Pages uses the custom-domain root | Root builds SHALL omit `/fretarium` from internal hrefs, assets, manifest URLs, icon URLs, and service-worker scope; explicit sub-path builds SHALL use their configured base path. |
 | EC-022 | System theme changes while manual override is active | Manual override wins; system change has no visual effect. |
 | EC-023 | Reduced motion is enabled | No nonessential transitions or animated quiz feedback are shown. |
 | EC-024 | Viewport is narrow or zoom is 200% | Controls reflow, fretboard scrolling is contained, and no focused control is clipped. |
@@ -305,7 +305,7 @@ features rather than with assumed behavior.
 | OQ-001 | Is 7/8-string support part of the first release? | No; six-string product UI only. |
 | OQ-002 | Where should these specifications move once the repo exists? | `docs/specs/`. |
 | OQ-003 | Are the four Lighthouse category thresholds 90+? | Yes. |
-| OQ-004 | Is a custom domain in scope for v1? | No; use `snuggless.github.io/fretarium/`. |
+| OQ-004 | Is a custom domain in scope for v1? | Yes; use `https://fretarium.com/` as canonical. The legacy `snuggless.github.io/fretarium/` URL redirects to it. |
 
 ## Out of scope for v1
 

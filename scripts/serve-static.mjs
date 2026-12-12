@@ -6,7 +6,11 @@ import path from "node:path";
 const root = path.resolve("out");
 const port = Number(process.env.PORT ?? 4173);
 const rawBasePath = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
-const basePath = rawBasePath === "/" ? "" : `/${rawBasePath.replace(/^\/+|\/+$/g, "")}`;
+const trimmedBasePath = rawBasePath.trim();
+const basePath =
+  trimmedBasePath === "" || trimmedBasePath === "/"
+    ? ""
+    : `/${trimmedBasePath.replace(/^\/+|\/+$/g, "")}`;
 
 const contentTypes = new Map([
   [".css", "text/css; charset=utf-8"],

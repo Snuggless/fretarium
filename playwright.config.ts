@@ -1,7 +1,8 @@
 import { defineConfig, devices } from "@playwright/test";
 
-const rawBasePath = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
-const basePath = rawBasePath === "/" ? "" : `/${rawBasePath.replace(/^\/|\/$/g, "")}`;
+import { normalizeBasePath } from "./lib/base-path";
+
+const basePath = normalizeBasePath(process.env.NEXT_PUBLIC_BASE_PATH);
 
 export default defineConfig({
   testDir: "./tests/e2e",
