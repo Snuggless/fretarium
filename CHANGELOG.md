@@ -3,6 +3,24 @@
 All notable changes to Fretarium are documented here. The project follows
 [Semantic Versioning](https://semver.org/).
 
+## [1.0.1] - 2026-12-13
+
+### Added
+
+- Search-ready page titles, descriptions, canonical URLs, Open Graph and X
+  preview metadata, and homepage site-name structured data
+- Static `robots.txt` and `sitemap.xml`, with utility routes excluded from
+  indexing
+- Static-export assertions for canonical metadata, crawler files, and
+  structured data
+
+### Changed
+
+- Serve the production app from the root of `https://fretarium.com/` while
+  retaining explicit `/fretarium` sub-path build support
+
+[1.0.1]: https://github.com/Snuggless/fretarium/releases/tag/v1.0.1
+
 ## [1.0.0] - 2026-12-10
 
 ### Added
