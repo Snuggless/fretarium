@@ -24,9 +24,10 @@ export const KEY_EXPLORER_SCALE_DEFAULTS = Object.freeze({
 export const KEY_STRINGS = Object.freeze({
   page: Object.freeze({
     title: "Circle of fifths",
+    metadataTitle: "Circle of Fifths & Key Explorer",
     mainLabel: "Key explorer",
     description:
-      "Choose a major or relative minor key, read its signature and diatonic chords, then carry it into a progression or scale.",
+      "Explore major and minor keys, key signatures, relative keys, and diatonic guitar chords with an interactive circle of fifths.",
   }),
   ring: Object.freeze({
     label: "Circle of fifths keys",

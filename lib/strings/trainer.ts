@@ -9,9 +9,9 @@ import type {
 
 export const TRAINER_STRINGS = {
   metadata: {
-    title: "Note trainer",
+    title: "Guitar Note Trainer",
     description:
-      "Practice guitar note recall on the physical fretboard with keyboard-friendly, no-audio quizzes.",
+      "Practice guitar note recall on the physical fretboard with keyboard-friendly quizzes. No audio, microphone, or account required.",
   },
   eyebrow: "Fretboard recall · local progress",
   title: "Put every note under your fingers.",

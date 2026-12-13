@@ -1,10 +1,15 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 
+import { createPageMetadata } from "@/lib/seo";
 import { STRINGS } from "@/lib/strings/en";
 
-export const metadata = {
-  title: "Offline",
-};
+export const metadata: Metadata = createPageMetadata({
+  title: STRINGS.seo.offline.title,
+  description: STRINGS.seo.offline.description,
+  path: "/offline/",
+  indexable: false,
+});
 
 export default function OfflinePage() {
   return (

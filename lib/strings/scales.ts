@@ -1,8 +1,8 @@
 export const SCALE_STRINGS = {
   metadata: {
-    title: "Scale Explorer",
+    title: "Guitar Scale Explorer",
     description:
-      "Explore tuning-aware guitar scales, whole-neck patterns, and numbered positions.",
+      "Explore guitar scales across the fretboard with tuning-aware whole-neck maps and numbered positions for your tuning and capo.",
   },
   page: {
     title: "Scale Explorer",
