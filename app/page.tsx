@@ -1,6 +1,21 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 
+import { createPageMetadata, SITE_URL } from "@/lib/seo";
 import { STRINGS } from "@/lib/strings/en";
+
+export const metadata: Metadata = createPageMetadata({
+  title: STRINGS.seo.home.title,
+  description: STRINGS.seo.home.description,
+  path: "/",
+});
+
+const websiteStructuredData = JSON.stringify({
+  "@context": "https://schema.org",
+  "@type": "WebSite",
+  name: STRINGS.product.name,
+  url: SITE_URL.href,
+}).replace(/</gu, "\\u003c");
 
 export default function Home() {
   return (
@@ -42,6 +57,11 @@ export default function Home() {
         <p>{STRINGS.home.footerLicense}</p>
         <p>{STRINGS.home.footerPrivacy}</p>
       </footer>
+
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: websiteStructuredData }}
+      />
     </main>
   );
 }

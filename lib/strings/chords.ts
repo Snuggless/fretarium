@@ -3,9 +3,10 @@ import type { ChordQualityId } from "@/lib/theory";
 export const CHORD_STRINGS = {
   page: {
     title: "Chords & progressions",
+    metadataTitle: "Guitar Chords & Progressions",
     eyebrow: "Chord workbench",
     description:
-      "Build an ordered progression, compare every generated practical voicing, and keep the shapes you choose.",
+      "Build guitar chord progressions, compare playable voicings for your tuning and capo, and save ideas in a private, offline workbench.",
     context: {
       tuning: "Tuning",
       capo: "Capo",

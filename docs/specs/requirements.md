@@ -54,6 +54,7 @@ make otherwise unbounded requests testable.
 | US-006 | As a mobile guitarist, I want an offline PWA and accessible diagrams so the app remains useful at the instrument. |
 | US-007 | As a privacy-conscious user, I want control of my browser data and no runtime tracking so my practice data stays mine. |
 | US-008 | As a contributor, I want documented standards and automated checks so I can improve the project safely. |
+| US-009 | As a guitarist looking for fretboard theory tools, I want clear search previews and crawlable public pages so I can discover Fretarium. |
 
 ## EARS requirements
 
@@ -93,6 +94,16 @@ make otherwise unbounded requests testable.
 | ARC-011 | WHEN `main` is updated, THE SYSTEM SHALL deploy the static export to GitHub Pages with official Pages actions. | US-006, US-008 | Deploy workflow and smoke test |
 | ARC-012 | BEFORE feature work depends on Pages routing, THE SYSTEM SHALL deploy a static hello-world page at the custom-domain root and prove route and asset loading; explicit sub-path builds SHALL also be validated. | US-006, US-008 | First-deploy acceptance test |
 | ARC-013 | WHEN a pull request changes dependencies, THE SYSTEM SHALL reject newly introduced high-severity vulnerabilities and GPL/AGPL licenses. | US-008 | Dependency-review action and fixture test |
+
+### Search discoverability
+
+| ID | EARS requirement | Traces to | Verification |
+|---|---|---|---|
+| SEO-001 | WHEN a public route is intended for search indexing, THE SYSTEM SHALL emit a unique descriptive HTML title, page-specific meta description, and canonical HTTPS URL in its initial static HTML. | US-009 | Static HTML inspection |
+| SEO-002 | THE SYSTEM SHALL publish a sitemap containing only canonical, indexable public routes at `https://fretarium.com/sitemap.xml`. | US-009 | Sitemap and static-export inspection |
+| SEO-003 | WHEN a crawler requests `https://fretarium.com/robots.txt`, THE SYSTEM SHALL allow public-page crawling and advertise the sitemap without blocking access to noindex directives. | US-009 | Robots and static-export inspection |
+| SEO-004 | THE SYSTEM SHALL provide consistent Open Graph and X summary metadata on its routes and `WebSite` structured data on the canonical home page. | US-009 | Static HTML and structured-data inspection |
+| SEO-005 | WHEN a route is a utility surface not intended for search, THE SYSTEM SHALL emit a `noindex` directive and omit the route from the sitemap. | US-009 | Static HTML and sitemap inspection |
 
 ### Notes, tuning, and fretboard
 

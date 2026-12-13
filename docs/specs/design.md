@@ -220,6 +220,29 @@ README uses a repository-local original SVG banner and badges linking to the
 quality workflow, Pages workflow, deployed site, and MIT licence. The banner
 contains no external font or asset references.
 
+## Search metadata and discovery
+
+The static export uses Next.js metadata in server-rendered route HTML and the
+production origin `https://fretarium.com/` as its metadata base. Public routes
+have distinct descriptive titles and descriptions, canonical URLs, Open Graph
+metadata, and X summary-card metadata. Canonical and social URLs always use
+the production root, including in an explicit `/fretarium` compatibility
+build.
+
+The public `robots.txt` permits crawlers and points to the static
+`sitemap.xml`. The sitemap lists only the home, chord, scale, circle-of-fifths,
+and trainer pages; Settings and Offline remain crawlable so their `noindex`
+directives can be read, but are omitted from the sitemap. No last-modified
+dates or other freshness claims are emitted without source data. The home page
+provides a single `WebSite` JSON-LD node for the Fretarium name and canonical
+URL. Share images use the existing same-origin 512-pixel app icon; no remote
+assets, keyword meta tags, or unsupported structured-data types are added.
+
+Search Console and Bing Webmaster verification, sitemap submission, URL
+inspection, and redirect checks are operator tasks. They require domain
+ownership and should be performed after deployment; they are not build-time
+credentials or runtime dependencies.
+
 ## Domain model
 
 ### Pitch, tuning, and key types
@@ -1089,6 +1112,31 @@ path, and the ruleset must be imported before protection takes effect.
 **Review.** Reassess when the repository gains formal teams or a reviewer model
 that can encode narrower eligibility.
 
+### Decision 8 - Canonical SEO for static export - 2026-12-12
+
+**Decision.** Emit page-specific metadata in static HTML, publish root-origin
+robots and sitemap files, and mark utility-only routes noindex.
+
+**Context.** The live home page had only the brand name as its title, no
+canonical or social metadata, and `sitemap.xml` returned 404. The configured
+robots resource did not advertise a sitemap.
+
+**Options.** Add a remote SEO service or generate metadata at request time, or
+use Next.js static metadata and same-origin files. The former options violate
+the no-service and static-export boundaries.
+
+**Rationale.** Search guidance emphasizes clear unique titles, relevant
+descriptions, crawlable links, and canonical URLs. A sitemap can help a new
+site with few external links, while `WebSite` structured data lets Google
+consider the intended site name. None guarantees indexing or rankings.
+
+**Impact.** The export validator checks required SEO files, page metadata,
+canonical sitemap URLs, noindex utility routes, and homepage structured data.
+Search Console and Bing verification and submission remain manual.
+
+**Review.** Reassess when public routes, canonical hosting, social image
+assets, or search-engine guidance changes.
+
 ## Requirement coverage
 
 The implementation task plan explicitly maps every requirement in
@@ -1114,6 +1162,14 @@ dependent tasks and updating all three specification files.
 ## References
 
 - [Next.js static exports](https://nextjs.org/docs/app/guides/static-exports)
+- [Next.js metadata API](https://nextjs.org/docs/app/api-reference/functions/generate-metadata)
+- [Google Search SEO Starter Guide](https://developers.google.com/search/docs/fundamentals/seo-starter-guide)
+- [Google title-link guidance](https://developers.google.com/search/docs/appearance/title-link)
+- [Google snippet and meta-description guidance](https://developers.google.com/search/docs/appearance/snippet)
+- [Google canonical URL guidance](https://developers.google.com/search/docs/crawling-indexing/consolidate-duplicate-urls)
+- [Google sitemap guidance](https://developers.google.com/search/docs/crawling-indexing/sitemaps/overview)
+- [Google robots.txt guidance](https://developers.google.com/search/docs/crawling-indexing/robots/intro)
+- [Google site-name structured data](https://developers.google.com/search/docs/appearance/site-names)
 - [GitHub Pages custom workflows](https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages)
 - [Lighthouse offline start URL](https://developer.chrome.com/docs/lighthouse/pwa/offline-start-url/)
 - [Lighthouse service worker guidance](https://developer.chrome.com/docs/lighthouse/pwa/service-worker/)

@@ -6,14 +6,13 @@ import { AppShell } from "@/components/app/AppShell";
 import { AppStateProvider } from "@/components/app/AppStateProvider";
 import { PwaManager } from "@/components/app/PwaManager";
 import { assetPath } from "@/lib/base-path";
+import { SITE_URL } from "@/lib/seo";
 
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: {
-    default: "Fretarium",
-    template: "%s · Fretarium",
-  },
+  metadataBase: SITE_URL,
+  title: "Fretarium",
   description: "Privacy-first, offline guitar theory for the modern fretboard.",
   applicationName: "Fretarium",
   manifest: assetPath("/manifest.webmanifest"),

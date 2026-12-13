@@ -3,6 +3,24 @@ export const STRINGS = {
     name: "Fretarium",
     shortDescription: "Privacy-first, offline guitar theory for the modern fretboard.",
   },
+  seo: {
+    home: {
+      title: "Guitar Theory for Your Fretboard",
+      description:
+        "Explore guitar chords, progressions, scales, keys, and note practice in a free, privacy-first workbench that works offline. Your practice stays in this browser.",
+    },
+    settings: {
+      title: "Settings",
+      description:
+        "Manage Fretarium's local appearance, instrument, and browser data settings.",
+    },
+    offline: {
+      title: "Offline",
+      description:
+        "Fretarium's offline fallback page. Return to the workbench to continue using its guitar theory tools.",
+    },
+    socialImageAlt: "Fretarium six-string fretboard mark",
+  },
   navigation: {
     home: "Workbench",
     chords: "Chords",

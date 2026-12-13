@@ -477,6 +477,26 @@ is clean, every v1 gate passes, and a tagged v1.0.0 is live.
 - **Verification:** Immutable tag, clean CI, deployed smoke/offline test,
   Lighthouse reports, changelog/version match, and maintainer sign-off.
 
+## Phase 13 - Search discoverability
+
+**Phase acceptance.** Search metadata and crawler files are present in both
+root and explicit `/fretarium` static exports without adding runtime services.
+
+### T-031 - Adding canonical SEO metadata and crawler files
+
+- **Description:** Add page-specific titles and descriptions, production-root
+  canonical and social metadata, homepage `WebSite` structured data, static
+  robots and sitemap files, and noindex directives for utility-only routes.
+- **Expected outcome:** Search engines can crawl and distinguish the public
+  product pages while the export remains static and privacy-preserving.
+- **Dependencies:** T-004, T-028.
+- **Requirement IDs:** SEO-001 through SEO-005.
+- **Verification:** Root and `/fretarium` builds, static SEO artifact checks,
+  unique metadata assertions, canonical sitemap validation, and noindex checks.
+- **Operational follow-up:** Verify the domain in Google Search Console and
+  Bing Webmaster Tools, submit the sitemap, inspect canonical URLs, and
+  confirm production redirects.
+
 ## Cross-phase risk gates
 
 | Gate | Owner evidence | Blocks |
@@ -515,6 +535,7 @@ is clean, every v1 gate passes, and a tagged v1.0.0 is live.
 | PWA-003, PWA-005, PWA-006 | T-024 |
 | A11Y-001 through A11Y-005, UX-001 through UX-003 | T-011, T-025, T-027 |
 | PERF-001 through PERF-003 | T-026 |
+| SEO-001 through SEO-005 | T-031 |
 | BRS-001 | T-027 |
 | PRV-001 through PRV-003 | T-024, T-028, T-029 |
 | ERR-001 | T-013 |
@@ -572,3 +593,4 @@ into signoff.
 | T-028 | Complete — project, contributor, privacy, release, screenshots, and specs |
 | T-029 | Complete — privacy, licence, dependency, and network audit evidence |
 | T-030 | Complete on publish — version, main fast-forward, immutable tag, release, and deployed/offline smoke |
+| T-031 | Complete — canonical page metadata, static crawler files, structured data, and export assertions |
