@@ -64,6 +64,76 @@ describe("ScaleExplorer", () => {
     ).toContain("root=Db&view=whole&position=1&label=interval&roots=off&nonScale=on");
   });
 
+  it("shows the A major position box independently from its low-string anchor", async () => {
+    const user = userEvent.setup();
+    renderWithState();
+    await waitFor(() => expect(screen.getByLabelText("Scale")).toBeEnabled());
+
+    await user.selectOptions(screen.getByLabelText("Scale"), "major-pentatonic");
+    expect(screen.getByLabelText("Root")).toHaveValue("9");
+    expect(screen.getByTestId("scale-range")).toHaveTextContent("Frets 4–7");
+    expect(screen.getByTestId("scale-anchor")).toHaveTextContent("Low string, fret 5");
+    expect(screen.getByTestId("scale-clipped")).toHaveTextContent("Not clipped");
+  });
+
+  it("shows the missing third box and a non-repeated fifth box", async () => {
+    const user = userEvent.setup();
+    renderWithState();
+    await waitFor(() => expect(screen.getByLabelText("Scale")).toBeEnabled());
+
+    await user.click(screen.getByRole("button", { name: "Position 3" }));
+    expect(screen.getByTestId("scale-range")).toHaveTextContent("Frets 9–13");
+    expect(screen.getByTestId("scale-anchor")).toHaveTextContent("Low string, fret 10");
+
+    await user.click(screen.getByRole("button", { name: "Position 5" }));
+    expect(screen.getByTestId("scale-range")).toHaveTextContent("Frets 14–17");
+    expect(screen.getByTestId("scale-anchor")).toHaveTextContent("Low string, fret 15");
+  });
+
+  it("shows requested clipping and hides positions with no playable window", async () => {
+    const saved = cloneState();
+    saved.settings.capoFret = 8;
+    window.localStorage.setItem("fretarium:state", JSON.stringify(saved));
+    window.history.replaceState(
+      {},
+      "",
+      "/scales/?scale=minor-pentatonic&root=A&view=position&position=3",
+    );
+    renderWithState();
+
+    await waitFor(() => expect(screen.getByLabelText("Scale")).toBeEnabled());
+    expect(screen.getByTestId("scale-range")).toHaveTextContent("Frets 21–24");
+    expect(screen.getByTestId("scale-clipped")).toHaveTextContent(
+      "Clipped to frets 21–24; requested frets 21–25",
+    );
+    expect(screen.getByRole("button", { name: "Position 3" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "Position 4" })).toBeVisible();
+    expect(
+      screen.queryByRole("button", { name: "Position 5" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("keeps unavailable deep-linked positions out of the selector", async () => {
+    const saved = cloneState();
+    saved.settings.capoFret = 8;
+    window.localStorage.setItem("fretarium:state", JSON.stringify(saved));
+    window.history.replaceState(
+      {},
+      "",
+      "/scales/?scale=minor-pentatonic&root=A&view=position&position=5",
+    );
+    renderWithState();
+
+    await waitFor(() => expect(screen.getByLabelText("Scale")).toBeEnabled());
+    expect(
+      screen.getByText("This neck range has no available scale position"),
+    ).toBeVisible();
+    expect(screen.getByRole("button", { name: "Position 4" })).toBeVisible();
+    expect(
+      screen.queryByRole("button", { name: "Position 5" }),
+    ).not.toBeInTheDocument();
+  });
+
   it("shows diatonic E-sharp and B-sharp in C-sharp major", async () => {
     const user = userEvent.setup();
     renderWithState();

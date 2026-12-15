@@ -70,7 +70,10 @@ export function ScaleExplorer() {
   const selectedDefinition =
     SCALE_DEFINITIONS.find((definition) => definition.id === view.scaleId) ??
     SCALE_DEFINITIONS[0];
-  const positionCount = scalePositionCount(selectedDefinition);
+  const positionCount =
+    model.positions.length > 0
+      ? model.positions.length
+      : scalePositionCount(selectedDefinition);
   const rootLabel = visibleRootToken(
     view.rootPitchClass,
     state.settings.accidentalPreference,
@@ -390,7 +393,9 @@ export function ScaleExplorer() {
                   <dd data-testid="scale-clipped">
                     {model.range.clipped
                       ? SCALE_STRINGS.format.clipped(
+                          model.range.startFret,
                           model.range.endFret,
+                          model.range.requestedStartFret,
                           model.range.requestedEndFret,
                         )
                       : SCALE_STRINGS.status.notClipped}

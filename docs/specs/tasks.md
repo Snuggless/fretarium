@@ -169,14 +169,20 @@ golden and negative unit tests with no React/browser dependency.
 ### T-009 - Implementing scale definitions and position generation
 
 - **Description:** Author scale interval definitions and implement whole-neck
-  derivation, five-box parent-pentatonic positions, six-note positions, and
-  seven-note degree-anchored windows.
+  derivation, independently selected five-box parent-pentatonic windows,
+  six-note positions, and seven-note degree-anchored windows.
 - **Expected outcome:** The generator returns deterministic, clipped physical
-  fret ranges for standard, alternate, and capo tunings.
+  fret ranges for standard, alternate, and capo tunings. Pentatonic anchors
+  remain visible independently of their window starts, and six/seven-note
+  degree-per-position behavior is unchanged.
 - **Dependencies:** T-006, T-007.
-- **Requirement IDs:** SCA-001, SCA-004, SCA-005, SCA-006, SCA-007, SCA-009.
-- **Verification:** A minor pentatonic frets 5-8, tuning/capo fixtures, count
-  tests, and clipping tests.
+- **Requirement IDs:** SCA-001, SCA-004, SCA-005, SCA-006, SCA-007, SCA-009,
+  SCA-012, SCA-013, SCA-014, SCA-015.
+- **Verification:** A major pentatonic frets 4-7 with anchor 5, A minor
+  pentatonic frets 5-8, A major position 2 at 6-10, A minor position 3 at
+  9-13, distinct non-octave-repeated position 5 geometry, two-location-per-string
+  fixtures across roots, alternate tuning/capo matrices, blues-parent coverage,
+  unique ranges, clipping tests, and unchanged six/seven-note fixtures.
 - **Risk:** **High - position semantics.** Musician review is a gate for UI
   work.
 
@@ -574,7 +580,7 @@ into signoff.
 | T-006 | Complete — pure pitch, spelling, transposition, and tuning engine |
 | T-007 | Complete — physical capo and handedness semantics |
 | T-008 | Complete — exhaustive bounded voicings and automated risk fixtures |
-| T-009 | Complete — scale definitions and degree-anchored position fixtures |
+| T-009 | Complete — independent pentatonic boxes and degree-position fixtures |
 | T-010 | Complete — key analysis and progression templates |
 | T-011 | Complete — accessible shared SVG and structured note list |
 | T-012 | Complete — settings provider, hydration, and pre-paint theme proof |

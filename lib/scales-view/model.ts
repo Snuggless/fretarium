@@ -21,6 +21,7 @@ export interface DisplayScaleNote extends FretboardNote {
 export interface ScaleViewRange {
   readonly startFret: number;
   readonly endFret: number;
+  readonly requestedStartFret: number;
   readonly requestedEndFret: number;
   readonly clipped: boolean;
   readonly anchorFret: number;
@@ -42,6 +43,7 @@ export interface ScaleViewFailure {
   readonly ok: false;
   readonly reason: "unsupported-scale" | "position-unavailable" | "notes-unavailable";
   readonly definition: ScaleDefinition | null;
+  readonly positions: readonly ScalePosition[];
 }
 
 export function buildScaleViewModel(
@@ -50,7 +52,12 @@ export function buildScaleViewModel(
 ): ScaleViewModel | ScaleViewFailure {
   const definition = getScaleDefinition(view.scaleId);
   if (!definition.ok) {
-    return { ok: false, reason: "unsupported-scale", definition: null };
+    return {
+      ok: false,
+      reason: "unsupported-scale",
+      definition: null,
+      positions: Object.freeze([]),
+    };
   }
 
   const context = {
@@ -76,6 +83,7 @@ export function buildScaleViewModel(
       ok: false,
       reason: "notes-unavailable",
       definition: definition.value,
+      positions: positions.ok ? positions.value : Object.freeze([]),
     };
   }
   if (view.view === "position" && !positions.ok) {
@@ -83,6 +91,7 @@ export function buildScaleViewModel(
       ok: false,
       reason: "position-unavailable",
       definition: definition.value,
+      positions: Object.freeze([]),
     };
   }
 
@@ -99,6 +108,7 @@ export function buildScaleViewModel(
       ok: false,
       reason: "position-unavailable",
       definition: definition.value,
+      positions: positions.ok ? positions.value : Object.freeze([]),
     };
   }
 
@@ -107,6 +117,7 @@ export function buildScaleViewModel(
       ? {
           startFret: settings.capoFret,
           endFret: 24,
+          requestedStartFret: settings.capoFret,
           requestedEndFret: 24,
           clipped: false,
           anchorFret: settings.capoFret,
@@ -115,6 +126,7 @@ export function buildScaleViewModel(
       : {
           startFret: selectedPosition.startFret,
           endFret: selectedPosition.endFret,
+          requestedStartFret: selectedPosition.requestedStartFret,
           requestedEndFret: selectedPosition.requestedEndFret,
           clipped: selectedPosition.clipped,
           anchorFret: selectedPosition.anchorFret,

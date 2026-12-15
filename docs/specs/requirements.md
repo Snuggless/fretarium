@@ -149,7 +149,7 @@ make otherwise unbounded requests testable.
 | SCA-001 | THE SYSTEM SHALL offer major, natural minor, harmonic minor, melodic minor, major pentatonic, minor pentatonic, major blues, minor blues, Ionian, Dorian, Phrygian, Lydian, Mixolydian, Aeolian, Locrian, whole tone, and harmonic major scales. | US-003 | Definition test |
 | SCA-002 | THE SYSTEM SHALL allow any of twelve roots with sharp or flat spelling and SHALL expose a short scale description. | US-003 | UI and theory tests |
 | SCA-003 | THE SYSTEM SHALL provide whole-neck and numbered-position scale views. | US-003 | E2e view switch |
-| SCA-004 | WHEN a pentatonic or blues scale is shown, THE SYSTEM SHALL number five positions using the five parent pentatonic degrees as anchors. | US-003 | Position unit tests |
+| SCA-004 | WHEN a pentatonic or blues scale is shown, THE SYSTEM SHALL number five positions using the five parent pentatonic degrees as anchors and SHALL select each documented box independently of its anchor. | US-003 | Position unit tests |
 | SCA-005 | WHEN a seven-note scale is shown, THE SYSTEM SHALL number seven positions using each scale degree in ascending order on the physical low string as an anchor. | US-003 | Position unit tests |
 | SCA-006 | THE SYSTEM SHALL assign position 1 to the root occurrence on the physical low string at the lowest fret at or above the capo in the first octave, then SHALL number later positions by ascending anchor. | US-003 | Cross-tuning tests |
 | SCA-007 | WHEN A minor pentatonic is selected in standard tuning with capo 0, THE SYSTEM SHALL show position 1 at frets 5-8 with C, D, E, G, and A as its scale pitch classes. | US-003 | Golden acceptance test |
@@ -157,6 +157,10 @@ make otherwise unbounded requests testable.
 | SCA-009 | WHEN tuning, capo, handedness, or spelling changes, THE SYSTEM SHALL recalculate all scale notes and positions from the shared theory state. | US-003 | Integration test |
 | SCA-010 | THE SYSTEM SHALL encode the active scale, root, view, position, and supported display settings in a shareable client-readable URL. | US-003, US-005 | Deep-link e2e |
 | SCA-011 | IF a scale deep link contains invalid or unsupported values, THEN THE SYSTEM SHALL use documented defaults and display a visible, dismissible validation message. | US-003 | Invalid-link e2e |
+| SCA-012 | WHEN A major pentatonic is selected in standard tuning with capo 0, THE SYSTEM SHALL show position 1 at frets 4-7 while retaining the low-string A anchor at fret 5. | US-003 | Golden acceptance test |
+| SCA-013 | WHEN a pentatonic position is unclipped in standard tuning, THE SYSTEM SHALL use the authored five-box cycle with two parent-pentatonic locations per string; the major second box and minor third box SHALL span five frets while the other boxes span four frets. Blues positions SHALL preserve the parent geometry while adding in-window blue notes. | US-003 | Per-string geometry matrix |
+| SCA-014 | WHEN a pentatonic requested window crosses a capo or neck boundary, THE SYSTEM SHALL report the requested and physical ranges; IF it has no playable intersection, THEN THE SYSTEM SHALL omit it instead of collapsing multiple positions onto one displayed range. | US-003 | Clipping and uniqueness tests |
+| SCA-015 | THE SYSTEM SHALL keep the existing degree-per-position windows for six- and seven-note scales unchanged while the five-box selection rules apply only to pentatonic and blues scales. | US-003 | Regression tests |
 
 ### Note trainer
 
@@ -251,7 +255,7 @@ make otherwise unbounded requests testable.
 | EC-008 | Many voicings exist | Render/paginate/virtualize the full sorted set without an arbitrary truncation. |
 | EC-009 | Progression is empty | Saving is disabled with an explanation; existing saved progressions remain unchanged. |
 | EC-010 | User deletes the selected progression | Confirm the action, remove only that record, and return to the progression list. |
-| EC-011 | Standard tuning A minor pentatonic position 1 | Show physical frets 5-8 with a root on low-string fret 5. |
+| EC-011 | Standard tuning A minor pentatonic position 1 | Show physical frets 5-8 with a root anchor on low-string fret 5 and two scale locations per string. |
 | EC-012 | A scale position window reaches fret 24 | Clip to 24, mark the clipped window, and do not create a 25th-fret marker. |
 | EC-013 | URL values include unknown scale/root/view values | Use documented defaults and show a dismissible deep-link warning. |
 | EC-014 | Trainer asks for all instances of a note | Treat every matching physical position in the configured range as required; duplicates are not alternate answers. |
@@ -265,6 +269,8 @@ make otherwise unbounded requests testable.
 | EC-022 | System theme changes while manual override is active | Manual override wins; system change has no visual effect. |
 | EC-023 | Reduced motion is enabled | No nonessential transitions or animated quiz feedback are shown. |
 | EC-024 | Viewport is narrow or zoom is 200% | Controls reflow, fretboard scrolling is contained, and no focused control is clipped. |
+| EC-025 | Standard tuning A major pentatonic position 1 | Show physical frets 4-7 while retaining the low-string anchor at fret 5 and two scale locations per string. |
+| EC-026 | A pentatonic requested box starts before the capo or ends beyond fret 24 | Show only the playable intersection and requested range; omit a position with no physical intersection rather than display a duplicate range. |
 
 ## Failure and privacy policy
 

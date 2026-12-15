@@ -107,8 +107,13 @@ export const SCALE_STRINGS = {
       start === end ? `Fret ${start}` : `Frets ${start}–${end}`,
     anchor: (fret: number) => `Low string, fret ${fret}`,
     neckStart: (fret: number) => `Neck start, fret ${fret}`,
-    clipped: (end: number, requestedEnd: number) =>
-      `Clipped at fret ${end}; requested through fret ${requestedEnd}`,
+    clipped: (
+      start: number,
+      end: number,
+      requestedStart: number,
+      requestedEnd: number,
+    ) =>
+      `Clipped to frets ${start}–${end}; requested frets ${requestedStart}–${requestedEnd}`,
     noteCount: (count: number) => `${count} ${count === 1 ? "location" : "locations"}`,
     structuredNote: (
       stringNumber: number,

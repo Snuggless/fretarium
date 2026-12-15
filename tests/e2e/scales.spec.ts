@@ -4,6 +4,35 @@ import { cloneState } from "@/lib/state/defaults";
 import { DADGAD_TUNING } from "@/lib/theory";
 
 test.describe("Scale Explorer", () => {
+  test("renders an A major pentatonic box independently from its anchor", async ({
+    page,
+    baseURL,
+  }) => {
+    const url = new URL(
+      "scales/?scale=major-pentatonic&root=A&view=position&position=1&label=degree&roots=on&nonScale=off",
+      baseURL,
+    );
+
+    await page.goto(url.toString());
+
+    await expect(page.getByTestId("scale-range")).toHaveText("Frets 4–7");
+    await expect(page.getByTestId("scale-anchor")).toHaveText("Low string, fret 5");
+    await expect(
+      page.getByLabel("Scale view status").getByText("12 locations", { exact: true }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("img", {
+        name: /A Major pentatonic, Position 1, frets 4 through 7/u,
+      }),
+    ).toBeVisible();
+
+    await page.getByRole("button", { name: "Position 2" }).click();
+    await expect(page.getByTestId("scale-range")).toHaveText("Frets 6–10");
+    await page.getByRole("button", { name: "Position 5" }).click();
+    await expect(page.getByTestId("scale-range")).toHaveText("Frets 14–17");
+    await expect(page.getByTestId("scale-anchor")).toHaveText("Low string, fret 14");
+  });
+
   test("restores and shares a valid tuning-aware deep link", async ({
     page,
     baseURL,
