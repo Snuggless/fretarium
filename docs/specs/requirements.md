@@ -222,6 +222,7 @@ make otherwise unbounded requests testable.
 | PERF-001 | THE SYSTEM SHALL lazy-load non-home feature code and keep initial route JavaScript at or below 250 kB compressed. | US-006 | Bundle budget check |
 | PERF-002 | THE SYSTEM SHALL score at least 90 for Lighthouse Performance, Accessibility, Best Practices, and SEO on the deployed release candidate at mobile settings. | US-006, US-008 | Lighthouse CI report |
 | PERF-003 | THE SYSTEM SHALL meet LCP at or below 2.5 seconds, INP at or below 200 ms, and CLS at or below 0.1 on the documented test profile. | US-006 | Lighthouse and browser metrics |
+| PERF-004 | WHEN the Playwright end-to-end matrix runs in CI, THE SYSTEM SHALL finish unrelated functional browser work before running the INP benchmark, and SHALL run the benchmark without concurrent Playwright tests on the same runner. | US-006, US-008 | Playwright project configuration and E2E scheduling evidence |
 | BRS-001 | THE SYSTEM SHALL support the latest two major releases of Chrome, Edge, Firefox, iOS Safari, and Android Chrome. | US-006 | Browser test matrix |
 
 ### Privacy, resilience, and release

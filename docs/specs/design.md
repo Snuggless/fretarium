@@ -915,6 +915,14 @@ Playwright serves the real static `out` directory at a base-path-aware URL. CI
 uses desktop Chromium, mobile Chromium, and mobile WebKit projects. A Firefox
 smoke project covers cross-engine parsing and storage behavior.
 
+The four functional projects exclude `performance.spec.ts`. A dedicated
+`performance-chromium` project owns that spec and depends on all functional
+projects, so the normal E2E command completes the parallel browser matrix before
+starting the INP benchmark without concurrent Playwright test work. The
+benchmark project does not retry threshold failures. Contributors can run it
+independently with `npm run e2e:performance`, which disables project
+dependencies and uses one worker.
+
 Required suites:
 
 1. Build all pages and verify root-to-subpath asset requests.
