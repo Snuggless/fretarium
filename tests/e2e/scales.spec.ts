@@ -16,13 +16,13 @@ test.describe("Scale Explorer", () => {
     await page.goto(url.toString());
 
     await expect(page.getByTestId("scale-range")).toHaveText("Frets 4–7");
-    await expect(page.getByTestId("scale-anchor")).toHaveText("Low string, fret 5");
+    await expect(page.getByTestId("scale-anchor")).toHaveText("String 1, fret 5");
     await expect(
       page.getByLabel("Scale view status").getByText("12 locations", { exact: true }),
     ).toBeVisible();
     await expect(
       page.getByRole("img", {
-        name: /A Major pentatonic, Position 1, frets 4 through 7/u,
+        name: /A Major pentatonic, Five-box pentatonic, Position 1, frets 4 through 7/u,
       }),
     ).toBeVisible();
 
@@ -30,7 +30,7 @@ test.describe("Scale Explorer", () => {
     await expect(page.getByTestId("scale-range")).toHaveText("Frets 6–10");
     await page.getByRole("button", { name: "Position 5" }).click();
     await expect(page.getByTestId("scale-range")).toHaveText("Frets 14–17");
-    await expect(page.getByTestId("scale-anchor")).toHaveText("Low string, fret 14");
+    await expect(page.getByTestId("scale-anchor")).toHaveText("String 1, fret 14");
   });
 
   test("restores and shares a valid tuning-aware deep link", async ({
@@ -76,12 +76,14 @@ test.describe("Scale Explorer", () => {
     await page.getByRole("checkbox", { name: /non-scale notes/iu }).check();
     const share = page.getByLabel("Client-readable scale link");
     await expect(share).toHaveValue(
-      /\/scales\/\?scale=minor-pentatonic&root=A&view=position&position=1&label=interval&roots=on&nonScale=on$/u,
+      /\/scales\/\?v=2&scale=minor-pentatonic&root=A&view=position&system=five-box&position=1&label=interval&roots=on&nonScale=on$/u,
     );
     await page.getByText("Show note locations").click();
     await expect(
       page
-        .getByRole("list", { name: "Scale note locations by string and fret" })
+        .getByRole("list", {
+          name: /Five-box pentatonic, Position 1.*Scale note locations by string and fret/u,
+        })
         .getByText(/String 1, fret 7, A.*root/iu),
     ).toBeVisible();
   });
@@ -98,6 +100,7 @@ test.describe("Scale Explorer", () => {
       label: "unsafe",
       extra: "untrusted-secret",
     });
+
     const url = new URL(`scales/?${params}`, baseURL);
 
     await page.goto(url.toString());
@@ -116,6 +119,81 @@ test.describe("Scale Explorer", () => {
 
     await page.getByRole("button", { name: "Dismiss scale-link warning" }).click();
     await expect(warning).toHaveCount(0);
+  });
+
+  test("shows D major position 7 in the wrapped 3NPS octave", async ({
+    page,
+    baseURL,
+  }) => {
+    const url = new URL(
+      "scales/?v=2&scale=major&root=D&view=position&system=3nps&position=7",
+      baseURL,
+    );
+
+    await page.goto(url.toString());
+
+    await expect(page.getByLabel("Position system")).toHaveValue("3nps");
+    await expect(page.getByTestId("scale-anchor")).toHaveText("String 1, fret 9");
+    await expect(page.getByTestId("scale-range")).toHaveText("Frets 9–14");
+    await expect(page.getByRole("button", { name: "Position 7" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+  });
+
+  test("shows F-sharp major in the five CAGED reference shapes", async ({
+    page,
+    baseURL,
+  }) => {
+    const url = new URL(
+      "scales/?v=2&scale=major&root=F%23&view=position&system=caged&position=C",
+      baseURL,
+    );
+
+    await page.goto(url.toString());
+
+    await expect(page.getByLabel("Position system")).toHaveValue("caged");
+    await expect(page.getByTestId("scale-pattern")).toHaveText("C shape");
+    await expect(page.getByTestId("scale-range")).toHaveText("Frets 1–4");
+    await page.getByRole("button", { name: "A shape" }).click();
+    await expect(page.getByTestId("scale-range")).toHaveText("Frets 4–8");
+    await page.getByRole("button", { name: "D shape" }).click();
+    await expect(page.getByTestId("scale-range")).toHaveText("Frets 10–14");
+  });
+
+  test("replaces a legacy position-only major-scale link visibly", async ({
+    page,
+    baseURL,
+  }) => {
+    const url = new URL("scales/?scale=major&root=D&view=position&position=7", baseURL);
+
+    await page.goto(url.toString());
+
+    await expect(
+      page.getByRole("alert", { name: "Scale-link validation" }),
+    ).toContainText("no longer supported");
+    await expect(page.getByLabel("Position system")).toHaveValue("caged");
+    await expect(page.getByTestId("scale-pattern")).toHaveText("C shape");
+    await expect(page.getByTestId("scale-range")).toHaveText("Frets 9–12");
+  });
+
+  test("maps a transitional five-shape link to its CAGED shape", async ({
+    page,
+    baseURL,
+  }) => {
+    const url = new URL(
+      "scales/?v=2&scale=major&root=F%23&view=position&system=five-shape&position=5",
+      baseURL,
+    );
+
+    await page.goto(url.toString());
+
+    await expect(
+      page.getByRole("alert", { name: "Scale-link validation" }),
+    ).toContainText("five-shape system was removed");
+    await expect(page.getByLabel("Position system")).toHaveValue("caged");
+    await expect(page.getByTestId("scale-pattern")).toHaveText("D shape");
+    await expect(page.getByTestId("scale-range")).toHaveText("Frets 10–14");
   });
 
   test("keeps the 320px page contained while the fretboard scrolls", async ({

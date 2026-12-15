@@ -2,12 +2,12 @@ export const SCALE_STRINGS = {
   metadata: {
     title: "Guitar Scale Explorer",
     description:
-      "Explore guitar scales across the fretboard with tuning-aware whole-neck maps and numbered positions for your tuning and capo.",
+      "Explore guitar scales across the fretboard with explicit CAGED, 3NPS, pentatonic, and degree-pattern systems for your tuning and capo.",
   },
   page: {
     title: "Scale Explorer",
     intro:
-      "Choose a root and scale, then work from a whole-neck map or a degree-anchored position.",
+      "Choose a root and scale, then work from a whole-neck map or an explicitly named fingering pattern.",
     currentInstrument: "Current instrument",
     loading: "Applying your instrument settings and shared scale view…",
   },
@@ -20,9 +20,12 @@ export const SCALE_STRINGS = {
     flats: "Flats",
     view: "Fretboard view",
     wholeNeck: "Whole neck",
-    position: "Numbered position",
-    positionLabel: "Position",
+    position: "Pattern position",
+    system: "Position system",
+    positionLabel: "Pattern",
+    cagedLabel: "CAGED shape",
     label: "Marker labels",
+    labelDetail: "These markers show pitch geometry, not finger assignments.",
     note: "Note",
     interval: "Interval",
     degree: "Degree",
@@ -49,9 +52,19 @@ export const SCALE_STRINGS = {
     defaults:
       "Defaults: A minor pentatonic, position 1, degree labels, highlighted roots, and non-scale notes hidden.",
     dismiss: "Dismiss scale-link warning",
+    migratedTitle: "This removed five-shape link was migrated",
+    migratedMessage:
+      "The five-shape system was removed. Major and mode links map Shape 1–5 to C–A–G–E–D; other seven-note scales reset to their supported default. Copy the link to save the current system name.",
+    removedTitle: "This legacy position system was removed",
+    removedMessage:
+      "The old seven-note degree window is no longer supported. Valid scale and display choices were kept, and this pattern was reset to CAGED C. Copy the link to save an explicit current view.",
   },
   status: {
+    system: "System",
+    pattern: "Pattern",
     anchor: "Anchor",
+    parent: "Mode relationship",
+    handPosition: "Hand path",
     range: "Range",
     clipped: "Window",
     notes: "Locations",
@@ -88,6 +101,8 @@ export const SCALE_STRINGS = {
       "The first root anchor is beyond the supported neck. Lower the capo or switch to the whole-neck view.",
     whole:
       "No scale notes fall inside the current playable neck range. Try a different tuning or lower the capo.",
+    unsupported:
+      "CAGED patterns require the standard E–A–D–G–B–E tuning. Choose 3NPS or whole neck, or restore standard tuning.",
     showWhole: "Show whole neck",
   },
   accessibility: {
@@ -101,11 +116,57 @@ export const SCALE_STRINGS = {
   },
   format: {
     scaleTitle: (root: string, scale: string) => `${root} ${scale}`,
-    position: (position: number) => `Position ${position}`,
-    positionButton: (position: number) => `Position ${position}`,
+    position: (position: number | string) => `Position ${position}`,
+    positionButton: (position: number | string) => `Position ${position}`,
+    patternButton: (system: string, pattern: string) =>
+      system === "caged" ? `${pattern} shape` : `Position ${pattern}`,
+    systemOptionLabel: (system: string) => {
+      if (system === "3nps") {
+        return "3NPS";
+      }
+      if (system === "five-box") {
+        return "Five-box";
+      }
+      if (system === "degree-per-position") {
+        return "Degree positions";
+      }
+      return "CAGED";
+    },
+    systemLabel: (system: string) => {
+      if (system === "3nps") {
+        return "3NPS · tonic-first, lowest playable cycle";
+      }
+      if (system === "caged") {
+        return "CAGED";
+      }
+      if (system === "five-box") {
+        return "Five-box pentatonic";
+      }
+      return "Degree positions";
+    },
+    systemDescription: (system: string) => {
+      if (system === "3nps") {
+        return "Tonic-first numbering. Position 1 starts at the lowest playable root and later patterns wrap down the neck when needed.";
+      }
+      if (system === "caged") {
+        return "Five standard-tuning shapes identified by C, A, G, E, and D.";
+      }
+      if (system === "five-box") {
+        return "Five parent-pentatonic boxes with two scale locations per string.";
+      }
+      return "One position begins on each degree of the scale.";
+    },
     fretRange: (start: number, end: number) =>
       start === end ? `Fret ${start}` : `Frets ${start}–${end}`,
-    anchor: (fret: number) => `Low string, fret ${fret}`,
+    anchor: (fret: number, stringNumber = 1) => `String ${stringNumber}, fret ${fret}`,
+    handPosition: (fret: number, upperStringShiftFret?: number) =>
+      upperStringShiftFret === undefined
+        ? `Index position, fret ${fret}`
+        : `Index starts at fret ${fret}; upper strings shift to fret ${upperStringShiftFret}`,
+    parentMajor: (root: string, modeDegree: number, parentPosition?: number) =>
+      `Mode degree ${modeDegree}; parent ${root} major${
+        parentPosition === undefined ? "" : `, position ${parentPosition}`
+      }`,
     neckStart: (fret: number) => `Neck start, fret ${fret}`,
     clipped: (
       start: number,
@@ -135,10 +196,13 @@ export const SCALE_STRINGS = {
     diagramLabel: (
       root: string,
       scale: string,
+      system: string,
       view: string,
       start: number,
       end: number,
     ) =>
-      `${root} ${scale}, ${view}, ${start === end ? `fret ${start}` : `frets ${start} through ${end}`}`,
+      `${root} ${scale}, ${system}, ${view}, ${start === end ? `fret ${start}` : `frets ${start} through ${end}`}`,
+    noteListLabel: (context: string) =>
+      `${context}. Scale note locations by string and fret`,
   },
 } as const;

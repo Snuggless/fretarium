@@ -148,10 +148,10 @@ make otherwise unbounded requests testable.
 |---|---|---|---|
 | SCA-001 | THE SYSTEM SHALL offer major, natural minor, harmonic minor, melodic minor, major pentatonic, minor pentatonic, major blues, minor blues, Ionian, Dorian, Phrygian, Lydian, Mixolydian, Aeolian, Locrian, whole tone, and harmonic major scales. | US-003 | Definition test |
 | SCA-002 | THE SYSTEM SHALL allow any of twelve roots with sharp or flat spelling and SHALL expose a short scale description. | US-003 | UI and theory tests |
-| SCA-003 | THE SYSTEM SHALL provide whole-neck and numbered-position scale views. | US-003 | E2e view switch |
+| SCA-003 | THE SYSTEM SHALL provide whole-neck and explicitly named pattern-position scale views. | US-003 | E2e view switch |
 | SCA-004 | WHEN a pentatonic or blues scale is shown, THE SYSTEM SHALL number five positions using the five parent pentatonic degrees as anchors and SHALL select each documented box independently of its anchor. | US-003 | Position unit tests |
-| SCA-005 | WHEN a seven-note scale is shown, THE SYSTEM SHALL number seven positions using each scale degree in ascending order on the physical low string as an anchor. | US-003 | Position unit tests |
-| SCA-006 | THE SYSTEM SHALL assign position 1 to the root occurrence on the physical low string at the lowest fret at or above the capo in the first octave, then SHALL number later positions by ascending anchor. | US-003 | Cross-tuning tests |
+| SCA-005 | WHEN a seven-note major scale or mode is shown in 3NPS, THE SYSTEM SHALL provide seven tonic-first patterns beginning on successive selected-scale degrees, wrap octave occurrences inside one playable family, and identify that numbering convention in text. | US-003 | 3NPS golden-position and naming tests |
+| SCA-006 | WHEN a numbered 3NPS pattern is shown, THE SYSTEM SHALL identify the selected tonic as position 1 and SHALL choose later degree anchors by playable octave wrapping rather than monotonic interval addition. | US-003 | Cross-tuning and octave-wrap tests |
 | SCA-007 | WHEN A minor pentatonic is selected in standard tuning with capo 0, THE SYSTEM SHALL show position 1 at frets 5-8 with C, D, E, G, and A as its scale pitch classes. | US-003 | Golden acceptance test |
 | SCA-008 | THE SYSTEM SHALL offer note-name, interval, and scale-degree labels and SHALL allow root highlighting and non-scale notes to be shown or hidden. | US-003 | Component tests |
 | SCA-009 | WHEN tuning, capo, handedness, or spelling changes, THE SYSTEM SHALL recalculate all scale notes and positions from the shared theory state. | US-003 | Integration test |
@@ -160,7 +160,14 @@ make otherwise unbounded requests testable.
 | SCA-012 | WHEN A major pentatonic is selected in standard tuning with capo 0, THE SYSTEM SHALL show position 1 at frets 4-7 while retaining the low-string A anchor at fret 5. | US-003 | Golden acceptance test |
 | SCA-013 | WHEN a pentatonic position is unclipped in standard tuning, THE SYSTEM SHALL use the authored five-box cycle with two parent-pentatonic locations per string; the major second box and minor third box SHALL span five frets while the other boxes span four frets. Blues positions SHALL preserve the parent geometry while adding in-window blue notes. | US-003 | Per-string geometry matrix |
 | SCA-014 | WHEN a pentatonic requested window crosses a capo or neck boundary, THE SYSTEM SHALL report the requested and physical ranges; IF it has no playable intersection, THEN THE SYSTEM SHALL omit it instead of collapsing multiple positions onto one displayed range. | US-003 | Clipping and uniqueness tests |
-| SCA-015 | THE SYSTEM SHALL keep the existing degree-per-position windows for six- and seven-note scales unchanged while the five-box selection rules apply only to pentatonic and blues scales. | US-003 | Regression tests |
+| SCA-015 | THE SYSTEM SHALL NOT expose the former fixed five-fret degree-window system for seven-note scales; degree positions SHALL remain scoped to six-note scales and SHALL stay separate from pentatonic/blues geometry. | US-003 | Degree-system scope and five-box regression tests |
+| SCA-016 | WHEN a scale pattern is displayed or shared, THE SYSTEM SHALL identify the position system, pattern, selected tonic, low-string or shape anchor, hand path including any upper-string shift, and actual physical fret span; marker labels SHALL describe pitch geometry rather than finger assignments. | US-003 | UI, structured-list, and URL tests |
+| SCA-017 | WHEN a 3NPS pattern is generated, THE SYSTEM SHALL select the exact three scale locations per string from consecutive degrees and SHALL NOT derive the pattern by filtering every note through one rectangular fret window. | US-003 | Per-string golden and negative fixtures |
+| SCA-018 | WHEN a mode is displayed, THE SYSTEM SHALL expose its selected tonic and degree independently from its parent major key and equivalent parent 3NPS position. | US-003, US-005 | Modal-equivalence tests |
+| SCA-019 | WHERE a CAGED view is supported, THE SYSTEM SHALL use stable `C`, `A`, `G`, `E`, and `D` shape identifiers and SHALL NOT reuse 3NPS numeric positions as universal shape names. | US-003 | CAGED identity tests |
+| SCA-020 | IF CAGED geometry is requested for an incompatible tuning or scale family, THEN THE SYSTEM SHALL explain the unsupported combination and SHALL NOT display a shifted approximation. | US-003 | Tuning compatibility tests |
+| SCA-021 | WHEN a new position link is serialized, THE SYSTEM SHALL include an explicit version, system, and pattern; WHEN a removed seven-note legacy or transitional link is parsed, THE SYSTEM SHALL migrate it visibly and SHALL NOT execute removed geometry. | US-003 | Deep-link migration matrix |
+| SCA-022 | WHEN a seven-note major scale or mode uses the default CAGED system, THE SYSTEM SHALL select each documented hand position as an authored per-string pattern, including F-sharp major shapes at physical starts 1, 4, 6, 8, and 10. | US-003 | F-sharp major per-string golden fixture |
 
 ### Note trainer
 
@@ -271,6 +278,9 @@ make otherwise unbounded requests testable.
 | EC-024 | Viewport is narrow or zoom is 200% | Controls reflow, fretboard scrolling is contained, and no focused control is clipped. |
 | EC-025 | Standard tuning A major pentatonic position 1 | Show physical frets 4-7 while retaining the low-string anchor at fret 5 and two scale locations per string. |
 | EC-026 | A pentatonic requested box starts before the capo or ends beyond fret 24 | Show only the playable intersection and requested range; omit a position with no physical intersection rather than display a duplicate range. |
+| EC-027 | A seven-note 3NPS family contains a lower-octave degree after position 1 | Wrap the anchor and select a complete per-string fingering; do not clip a monotonic high-fret window. |
+| EC-028 | CAGED is requested in Drop D, DADGAD, or a representative custom tuning | Report that the shape system is unsupported for that tuning and retain access to supported systems. |
+| EC-029 | A saved or shared seven-note link contains `position` without a current pattern-system marker, or names `degree-per-position` | Reset the pattern to CAGED C, show a removal notice, and serialize any newly copied link explicitly. |
 
 ## Failure and privacy policy
 

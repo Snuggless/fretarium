@@ -160,6 +160,7 @@
 }
 
 .field > span,
+.field > label,
 .fieldset legend,
 .positions > span {
   color: var(--ink-muted);
@@ -194,6 +195,12 @@
 .fieldset legend {
   margin-bottom: 8px;
   padding: 0;
+}
+
+.fieldDetail {
+  color: var(--ink-muted);
+  font-size: 0.68rem;
+  line-height: 1.45;
 }
 
 .segmented {
@@ -386,7 +393,7 @@
 .statusRail {
   display: grid;
   margin: 22px 0;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(132px, 1fr));
   border-block: 1px solid var(--rule);
 }
 
@@ -485,6 +492,13 @@
   margin: 0;
   font-size: 1rem;
   letter-spacing: -0.01em;
+}
+
+.noteListContext {
+  margin: 8px 0 0;
+  color: var(--ink-muted);
+  font-size: 0.72rem;
+  line-height: 1.5;
 }
 
 .noteList details {

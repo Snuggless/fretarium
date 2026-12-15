@@ -11,6 +11,7 @@ import {
   generateWholeNeckNotes,
   getScaleDefinition,
   getScaleNotes,
+  getScalePositionSystems,
   getScalePosition,
   getScaleSpellings,
   type FretboardContext,
@@ -100,6 +101,14 @@ describe("authored scale catalog", () => {
   it("generates scale pitch classes in ascending degree order", () => {
     const minorPentatonic = successValue(getScaleDefinition("minor-pentatonic"));
     expect(getScaleNotes(minorPentatonic, 9)).toEqual([9, 0, 2, 4, 7]);
+  });
+
+  it("offers CAGED and 3NPS, but no legacy window, for major/mode scales", () => {
+    const major = successValue(getScaleDefinition("major"));
+    const wholeTone = successValue(getScaleDefinition("whole-tone"));
+
+    expect(getScalePositionSystems(major)).toEqual(["caged", "3nps"]);
+    expect(getScalePositionSystems(wholeTone)).toEqual(["degree-per-position"]);
   });
 });
 
@@ -472,34 +481,295 @@ describe("five-box position geometry", () => {
   });
 });
 
-describe("degree-per-position regression", () => {
-  it("uses degree-count positions and five-fret windows for six/seven-note scales", () => {
+describe("six-note degree-per-position regression", () => {
+  it("uses degree-count positions and five-fret windows for whole-tone scale", () => {
     const wholeTone = successValue(getScaleDefinition("whole-tone"));
-    const harmonicMinor = successValue(getScaleDefinition("harmonic-minor"));
     const wholeTonePositions = successValue(
-      generateScalePositions(wholeTone, 0, CONTEXT),
-    );
-    const harmonicPositions = successValue(
-      generateScalePositions(harmonicMinor, 9, CONTEXT),
+      generateScalePositions(wholeTone, 0, CONTEXT, "degree-per-position"),
     );
 
     expect(wholeTonePositions).toHaveLength(6);
-    expect(harmonicPositions).toHaveLength(7);
     expect(
       wholeTonePositions.every(
         (position) => position.endFret - position.startFret === 4,
       ),
     ).toBe(true);
     expect(
-      harmonicPositions.every(
-        (position) => position.endFret - position.startFret === 4,
-      ),
-    ).toBe(true);
-    expect(
-      [...wholeTonePositions, ...harmonicPositions].every(
+      wholeTonePositions.every(
         (position) => position.startFret === position.requestedStartFret,
       ),
     ).toBe(true);
+  });
+});
+
+describe("three-notes-per-string position geometry", () => {
+  it("wraps D major anchors into a complete low-neck family", () => {
+    const scale = successValue(getScaleDefinition("major"));
+    const positions = successValue(generateScalePositions(scale, 2, CONTEXT, "3nps"));
+
+    expect(positions.map((position) => position.number)).toEqual([1, 2, 3, 4, 5, 6, 7]);
+    expect(positions.map((position) => position.anchorFret)).toEqual([
+      10, 0, 2, 3, 5, 7, 9,
+    ]);
+    expect(positions[0]).toMatchObject({
+      number: 1,
+      system: "3nps",
+      startFret: 10,
+      endFret: 15,
+    });
+    expect(positions[1]).toMatchObject({
+      number: 2,
+      startFret: 0,
+      endFret: 5,
+    });
+    expect(positions[6]).toMatchObject({
+      number: 7,
+      anchorFret: 9,
+      startFret: 9,
+      endFret: 14,
+      clipped: false,
+    });
+    expect(
+      positions.every(
+        (position) => position.anchorFret >= 0 && position.anchorFret <= 11,
+      ),
+    ).toBe(true);
+  });
+
+  it("selects three scale locations per string and preserves G Ionian upper shifts", () => {
+    const scale = successValue(getScaleDefinition("ionian"));
+    const first = successValue(getScalePosition(scale, 7, 1, CONTEXT, "3nps"));
+
+    expect(first.system).toBe("3nps");
+    expect(first).toMatchObject({
+      handPositionFret: 3,
+      upperStringShiftFret: 5,
+    });
+    expect(notesPerString(first)).toEqual([3, 3, 3, 3, 3, 3]);
+    expect(
+      Array.from({ length: 6 }, (_, stringIndex) =>
+        first.notes
+          .filter((note) => note.stringIndex === stringIndex)
+          .map((note) => note.fret),
+      ),
+    ).toEqual([
+      [3, 5, 7],
+      [3, 5, 7],
+      [4, 5, 7],
+      [4, 5, 7],
+      [5, 7, 8],
+      [5, 7, 8],
+    ]);
+  });
+
+  it("shares shape locations across a mode and its parent-major position", () => {
+    const dorian = successValue(getScaleDefinition("dorian"));
+    const ionian = successValue(getScaleDefinition("ionian"));
+    const dorianFirst = successValue(getScalePosition(dorian, 9, 1, CONTEXT, "3nps"));
+    const ionianSecond = successValue(getScalePosition(ionian, 7, 2, CONTEXT, "3nps"));
+
+    expect(
+      dorianFirst.notes.map((note) => [note.stringIndex, note.fret, note.pitchClass]),
+    ).toEqual(
+      ionianSecond.notes.map((note) => [note.stringIndex, note.fret, note.pitchClass]),
+    );
+    expect(dorianFirst.modalContext).toEqual({
+      modeDegree: 2,
+      parentMajorRoot: 7,
+      parentPositionNumber: 2,
+    });
+  });
+
+  it.each([DROP_D_TUNING, DADGAD_TUNING])(
+    "keeps alternate-tuning patterns deterministic and playable",
+    (tuning) => {
+      const scale = successValue(getScaleDefinition("major"));
+      const context = { ...CONTEXT, tuning };
+      const first = successValue(generateScalePositions(scale, 2, context, "3nps"));
+      const second = successValue(generateScalePositions(scale, 2, context, "3nps"));
+
+      expect(second).toEqual(first);
+      expect(first).toHaveLength(7);
+      expect(
+        first.every((position) =>
+          notesPerString(position).every((count) => count === 3),
+        ),
+      ).toBe(true);
+    },
+  );
+
+  it("generates deterministic 3NPS candidates for custom six-string tuning", () => {
+    const tuning = successValue(
+      createCustomTuning(["C2", "C#2", "D2", "D#2", "E2", "F2"], "clustered"),
+    );
+    const scale = successValue(getScaleDefinition("major"));
+    const first = successValue(
+      generateScalePositions(scale, 0, { ...CONTEXT, tuning }, "3nps"),
+    );
+    const second = successValue(
+      generateScalePositions(scale, 0, { ...CONTEXT, tuning }, "3nps"),
+    );
+
+    expect(second).toEqual(first);
+    expect(first).toHaveLength(7);
+    expect(
+      first.every((position) => notesPerString(position).every((count) => count === 3)),
+    ).toBe(true);
+  });
+
+  it("reports clipping as an unavailable pattern rather than drawing past fret 24", () => {
+    const scale = successValue(getScaleDefinition("major"));
+    const positions = successValue(
+      generateScalePositions(
+        scale,
+        2,
+        {
+          ...CONTEXT,
+          capoFret: 12,
+          maxFret: 17,
+        },
+        "3nps",
+      ),
+    );
+
+    expect(
+      positions.every((position) => position.notes.every((note) => note.fret <= 17)),
+    ).toBe(true);
+    const unavailable = getScalePosition(
+      scale,
+      2,
+      1,
+      {
+        ...CONTEXT,
+        capoFret: 12,
+        maxFret: 17,
+      },
+      "3nps",
+    );
+    expect(unavailable).toMatchObject({
+      ok: false,
+      errors: [{ field: "position" }],
+    });
+    if (!unavailable.ok) {
+      expect(unavailable.errors[0]?.message).toContain(
+        `Playable patterns: ${positions.map((position) => position.number).join(", ")}`,
+      );
+    }
+  });
+});
+
+describe("CAGED major-scale geometry", () => {
+  it("matches the F-sharp major hand positions and string locations", () => {
+    const scale = successValue(getScaleDefinition("major"));
+    const positions = successValue(generateScalePositions(scale, 6, CONTEXT));
+
+    expect(positions.map((position) => position.patternId)).toEqual([
+      "C",
+      "A",
+      "G",
+      "E",
+      "D",
+    ]);
+    expect(positions.map((position) => [position.startFret, position.endFret])).toEqual(
+      [
+        [1, 4],
+        [4, 8],
+        [6, 9],
+        [8, 12],
+        [10, 14],
+      ],
+    );
+    expect(positions.map((position) => position.handPositionFret)).toEqual([
+      1, 4, 6, 8, 10,
+    ]);
+    expect(
+      positions.map((position) =>
+        Array.from({ length: 6 }, (_, stringIndex) =>
+          position.notes
+            .filter((note) => note.stringIndex === stringIndex)
+            .map((note) => note.fret),
+        ),
+      ),
+    ).toEqual([
+      [
+        [1, 2, 4],
+        [1, 2, 4],
+        [1, 3, 4],
+        [1, 3, 4],
+        [2, 4],
+        [1, 2, 4],
+      ],
+      [
+        [4, 6, 7],
+        [4, 6, 8],
+        [4, 6, 8],
+        [4, 6],
+        [4, 6, 7],
+        [4, 6, 7],
+      ],
+      [
+        [6, 7, 9],
+        [6, 8, 9],
+        [6, 8, 9],
+        [6, 8],
+        [6, 7, 9],
+        [6, 7, 9],
+      ],
+      [
+        [9, 11],
+        [8, 9, 11],
+        [8, 9, 11],
+        [8, 10, 11],
+        [9, 11, 12],
+        [9, 11],
+      ],
+      [
+        [11, 13, 14],
+        [11, 13, 14],
+        [11, 13],
+        [10, 11, 13],
+        [11, 12, 14],
+        [11, 13, 14],
+      ],
+    ]);
+  });
+});
+
+describe("CAGED pattern identifiers", () => {
+  it("rejects removed seven-note degree-window generation", () => {
+    const scale = successValue(getScaleDefinition("major"));
+
+    expect(
+      generateScalePositions(scale, 2, CONTEXT, "degree-per-position"),
+    ).toMatchObject({
+      ok: false,
+      errors: [{ field: "scale.positionSystem" }],
+    });
+  });
+
+  it("uses C, A, G, E, D independently from 3NPS position numbers", () => {
+    const scale = successValue(getScaleDefinition("major"));
+    const positions = successValue(generateScalePositions(scale, 0, CONTEXT, "caged"));
+
+    expect(positions.map((position) => position.patternId)).toEqual([
+      "C",
+      "A",
+      "G",
+      "E",
+      "D",
+    ]);
+    expect(positions.every((position) => position.system === "caged")).toBe(true);
+  });
+
+  it("returns an explicit unsupported result for non-standard tuning", () => {
+    const scale = successValue(getScaleDefinition("major"));
+
+    expect(
+      generateScalePositions(scale, 0, { ...CONTEXT, tuning: DROP_D_TUNING }, "caged"),
+    ).toMatchObject({
+      ok: false,
+      errors: [{ code: "unsupported-combination" }],
+    });
   });
 });
 

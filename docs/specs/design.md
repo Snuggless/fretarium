@@ -353,21 +353,31 @@ interface ScaleDefinition {
   name: string;
   description: string;
   intervals: readonly number[];
-  positionSystem: "five-box" | "degree-per-position";
+  positionSystem: "five-box" | "degree-per-position" | "3nps" | "caged";
   parentPentatonicId?: string;
+  modeDegreeIndex?: 0 | 1 | 2 | 3 | 4 | 5 | 6;
 }
 
 interface ScalePosition {
   id: string;
   number: number;
+  system: "five-box" | "degree-per-position" | "3nps" | "caged";
+  patternId: string;
   startFret: number;
   endFret: number;
   requestedStartFret: number;
   requestedEndFret: number;
   clipped: boolean;
-  anchorStringIndex: 0;
+  anchorStringIndex: number;
   anchorFret: number;
   anchorDegreeIndex: number;
+  anchorPitchClass: PitchClass;
+  handPositionFret: number;
+  modalContext?: {
+    modeDegree: number;
+    parentMajorRoot: PitchClass;
+    parentPositionNumber?: number;
+  };
   notes: readonly FretboardNote[];
 }
 
@@ -622,34 +632,44 @@ silently treat a capo as a transposed tuning in scale storage. A capo-open
 string is represented at physical fret `capoFret`, so its pitch shifts exactly
 once.
 
-### Numbering positions
+### Pattern systems and position numbering
 
-The physical low string is index 0 in the tuning array. The position-1 root is
-the first root occurrence between the capo and capo plus 11 frets. The remaining
-anchors are the ascending degree occurrences from that root through the next
-octave.
+The physical low string is index 0 in the tuning array. A position is resolved
+through an explicit system; a numeric identifier is never interpreted without
+that system.
 
-- Position 1 is the lowest root occurrence at or above the capo in that octave.
-- Remaining positions sort their anchors upward by scale degree.
-- For the five-box system, five anchors come from the parent major or minor
-  pentatonic intervals. Each anchor identifies the position but does not define
-  the left edge of its box.
-- The five boxes are authored as intervals relative to the first root anchor,
-  keeping every position inside one 12-fret cycle. Four positions span four
-  physical frets; the major second box and minor third box span five frets so
-  every string can contain its two parent-pentatonic locations.
-- For a six-note non-blues scale, six degree anchors are used.
-- For any seven-note scale, seven degree anchors are used and each box spans
-  five physical frets, `start..start + 4`.
-- Major and minor blues use five-box parent-pentatonic anchors but include the
-  additional blue note wherever it falls in each window.
-- Requested windows are clipped independently at the capo and configured
-  maximum fret. A window with no physical intersection is omitted; this
-  prevents two numbered positions from silently displaying the same range.
-- Position data retains both requested and clipped physical ranges. Notes are
-  filtered through the physical range, including for blues scales.
+- **Five-box pentatonic.** Five anchors come from the parent major or minor
+  pentatonic. The authored window remains independent from its anchor. This
+  system and its existing geometry are unchanged by issue #51.
+- **CAGED major/mode shapes.** Seven-note major scales and modes default to five
+  tonic-relative CAGED labels `C`, `A`, `G`, `E`, `D`. Each shape has authored
+  per-string note offsets rather than every scale note inside a rectangle. The
+  low-string tonic establishes the family; the F-sharp-major starts are
+  `1, 4, 6, 8, 10` with exact string/fret locations matching the reviewed
+  reference geometry.
+- **3NPS.** Seven-note scales expose seven tonic-relative patterns. Pattern 1
+  anchors the selected tonic on the physical low string; patterns 2-7 begin on
+  successive selected-scale degrees. Every anchor is normalized into the
+  capo-to-capo-plus-11 cycle, so a later degree may resolve below the first
+  pattern. Each physical string selects three consecutive scale locations.
+  The generator chooses the nearest deterministic playable occurrences,
+  enforces an increasing order and a bounded per-string span, and allows the
+  upper-string range to shift instead of filtering a rectangle.
+  The UI names this explicitly as `3NPS · tonic-first, lowest playable cycle`.
+  Position metadata records the low-string index start and, when present, the
+  common upper-string shift.
+- CAGED positions are shape identities, not 3NPS numbers. Alternate or custom
+  tunings return an explicit unsupported-combination result.
+- **Six-note degree positions.** Six-note scales such as whole tone retain their
+  degree-count system. This is a distinct current system; the former
+  seven-note degree-window geometry is removed and never executes.
 
-For standard E-A-D-G-B-E tuning:
+Every position carries its selected string/fret note locations as primary
+pattern data. Anchor, hand/index position, requested range, physical range, and
+clipping are independent metadata. An omitted or no-result pattern is explicit;
+the implementation never substitutes an earlier note merely to fill a box.
+
+For the unchanged standard-tuning E-A-D-G-B-E pentatonic system:
 
 | Scale | Parent box ranges | Low-string anchors |
 |---|---|---|
@@ -663,7 +683,7 @@ current cycle and is not the position-1 shape transposed up an octave.
 
 ### Position proof-of-concept gate
 
-Before the scale UI, golden fixtures shall verify:
+Before dependent UI work, golden fixtures verify:
 
 - A minor pentatonic, standard tuning, position 1, frets 5-8.
 - A major pentatonic, standard tuning, position 1, frets 4-7 with anchor 5.
@@ -678,6 +698,17 @@ Before the scale UI, golden fixtures shall verify:
 - Major and minor blues five-box counts.
 - Whole-tone six-position behavior.
 - Left-handed display with unchanged data.
+- D major 3NPS anchors `10, 0, 2, 3, 5, 7, 9`, with position 7 at frets 9-14.
+- G major 3NPS position 1 with three notes per string and frets 5, 7, and 8 on
+  the B and high-E strings.
+- A Dorian position 1 equal in pitch/fret locations to G Ionian position 2,
+  while retaining different tonic, mode-degree, and parent-key metadata.
+- CAGED letters `C`, `A`, `G`, `E`, `D` and an unsupported result in non-standard
+  tuning.
+- Visible migration of removed seven-note degree links to CAGED C, and
+  transitional five-shape links to C/A/G/E/D.
+- F-sharp major CAGED ranges `1-4`, `4-8`, `6-9`, `8-12`, and `10-14`,
+  with exact per-string note locations and hand positions `1, 4, 6, 8, 10`.
 
 ## Key explorer design
 
@@ -766,14 +797,23 @@ UI; they are parsed before any state mutation.
 The scales route uses a client-readable query such as:
 
 ```text
-/fretarium/scales/?scale=minor-pentatonic&root=A&view=position&position=1&label=degree
+/fretarium/scales/?v=2&scale=major&root=D&view=position&system=3nps&position=7&label=degree
 ```
 
-The app parses the query after hydration, validates every enum/range, and derives
-the view. A valid deep link can override transient route state but does not
-silently overwrite saved settings. A subsequent user setting change may update
-the share URL. Invalid parameters fall back field by field and produce one
-visible warning containing no raw untrusted value in HTML.
+The app parses the query after hydration, validates every version, system,
+pattern, enum, and range, and derives the view. A valid deep link can override
+transient route state but does not silently overwrite saved settings. CAGED
+pattern identifiers are stable letters; all other current systems use numeric
+identifiers.
+
+An old seven-note link with a position value but no `v`/`system` marker, an
+explicit `degree-per-position` system, or a transitional `five-shape` system
+is migrated visibly; removed geometry is not executed. Legacy degree links
+reset to CAGED C. Transitional `five-shape` patterns 1-5 map to C/A/G/E/D
+because they shared authored geometry during development. Six-note degree
+links continue to use `degree-per-position`. New copied links always emit
+`v=2`, an explicit system, and a pattern. Invalid parameters never echo raw
+untrusted values into HTML.
 
 The circle route passes the selected key to progression and scale links. Stored
 progressions are not encoded in URLs.
@@ -1060,32 +1100,36 @@ results without copied shapes.
 
 **Review.** Reassess only after the PoC fixture report and user review.
 
-### Decision 4 - Degree-anchored position windows - 2026-12-10
+### Decision 4 - Explicit position systems - 2026-12-15
 
-**Decision.** Number scale positions by ascending degree anchors on the
-physical low string. Pentatonic/blues anchors identify five positions but do
-not determine the four-fret window starts; six/seven-note scales retain
-degree-count, anchor-started windows.
+**Decision.** Keep five-box pentatonic geometry as-is. Make CAGED the default
+for seven-note major/mode views, retain 3NPS as the explicit alternative, and
+remove the former fixed five-fret degree windows from seven-note views. Exact
+per-string notes, anchor, hand/index position, physical range, and modal parent
+context are serializable.
 
-**Context.** "Position 1" varies across teaching systems and needs an
-unambiguous generated definition.
+**Context.** A bare “Position 1” varies across teaching systems, while the old
+implementation silently equated each scale-degree anchor with a rectangular
+five-fret range and monotonically moved anchors above fret 24.
 
-**Options.** CAGED names, 3-notes-per-string systems, window starts identical to
-anchors, unrestricted complete-window search, or interval-anchored five-box
-geometry. Named systems are ambiguous in alternate tunings. Anchor-started and
-unrestricted-search models respectively omit locations or repeat the first
-shape at the next octave.
+**Options.** Continue the private convention, replace it silently, use one
+universal shape catalog, or version and name each convention. Renaming only in
+the UI would not fix octave/per-string geometry; silently changing numbers
+would reinterpret existing share links.
 
-**Rationale.** Interval-relative five-box geometry remains generatable for
-custom tuning, produces the required A major and A minor examples, preserves
-two parent notes per string through the single wider box, and gives all five
-positions distinct shapes inside one 12-fret cycle.
+**Rationale.** An explicit system preserves user intent and cross-app
+traceability. CAGED's authored per-string shapes match the reviewed
+hand-position geometry without showing every in-window scale note; the 3NPS
+alternative retains tonic-relative octave wrapping. Removed-system URLs
+migrate visibly, CAGED is not applied deceptively to arbitrary tuning, and
+pentatonic work remains isolated from issue #25.
 
-**Impact.** Position windows may differ from a user's memorized named system,
-and an anchor can fall outside its selected window, so the UI must show anchor,
-degree, requested range, and physical range independently.
+**Impact.** Position state gains a system and pattern identifier. The UI and
+assistive output become more explicit, while theory code takes responsibility
+for exact note selection rather than delegating it to a range filter.
 
-**Review.** Reassess after the guitarist review of all golden fixtures.
+**Review.** Reassess only when the CAGED or 3NPS fixtures demonstrate a better
+deterministic compatibility rule.
 
 ### Decision 5 - Versioned localStorage repository - 2026-12-10
 
@@ -1189,7 +1233,7 @@ Approval of this design accepts:
 
 - The six-string v1 boundary.
 - The bounded exhaustive voicing definition.
-- Degree-anchored position rules.
+- Explicit five-box, CAGED, 3NPS, and six-note degree-position rules.
 - `docs/specs/` as the future repository location.
 - Lighthouse category score 90 and the stated Core Web Vitals limits.
 - GitHub Pages at `https://fretarium.com/`, with `/fretarium` compatibility

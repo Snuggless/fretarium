@@ -24,7 +24,11 @@ export interface Tuning {
 }
 
 export type TheoryErrorCode =
-  "invalid-input" | "out-of-range" | "unsupported-definition" | "no-result";
+  | "invalid-input"
+  | "out-of-range"
+  | "unsupported-definition"
+  | "unsupported-combination"
+  | "no-result";
 
 export interface TheoryError {
   readonly code: TheoryErrorCode;
@@ -124,7 +128,9 @@ export interface VoicingConstraints {
   readonly minimumSoundedStrings: number;
 }
 
-export type ScalePositionSystem = "five-box" | "degree-per-position";
+export type CagedShape = "C" | "A" | "G" | "E" | "D";
+
+export type ScalePositionSystem = "five-box" | "degree-per-position" | "3nps" | "caged";
 
 export interface ScaleDefinition {
   readonly id: string;
@@ -133,6 +139,7 @@ export interface ScaleDefinition {
   readonly intervals: readonly number[];
   readonly positionSystem: ScalePositionSystem;
   readonly parentPentatonicId?: string | undefined;
+  readonly modeDegreeIndex?: 0 | 1 | 2 | 3 | 4 | 5 | 6 | undefined;
 }
 
 export interface FretboardNote {
@@ -148,14 +155,26 @@ export interface FretboardNote {
 export interface ScalePosition {
   readonly id: string;
   readonly number: number;
+  readonly system: ScalePositionSystem;
+  readonly patternId: string;
   readonly startFret: number;
   readonly endFret: number;
   readonly requestedStartFret: number;
   readonly requestedEndFret: number;
   readonly clipped: boolean;
-  readonly anchorStringIndex: 0;
+  readonly anchorStringIndex: number;
   readonly anchorFret: number;
   readonly anchorDegreeIndex: number;
+  readonly anchorPitchClass: PitchClass;
+  readonly handPositionFret: number;
+  readonly upperStringShiftFret?: number | undefined;
+  readonly modalContext?:
+    | {
+        readonly modeDegree: number;
+        readonly parentMajorRoot: PitchClass;
+        readonly parentPositionNumber?: number | undefined;
+      }
+    | undefined;
   readonly notes: readonly FretboardNote[];
 }
 
