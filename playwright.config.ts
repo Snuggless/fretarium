@@ -3,6 +3,13 @@ import { defineConfig, devices } from "@playwright/test";
 import { normalizeBasePath } from "./lib/base-path";
 
 const basePath = normalizeBasePath(process.env.NEXT_PUBLIC_BASE_PATH);
+const performanceTestPattern = /performance\.spec\.ts$/;
+const functionalProjectNames = [
+  "desktop-chromium",
+  "mobile-chromium",
+  "firefox",
+  "mobile-webkit",
+];
 
 export default defineConfig({
   testDir: "./tests/e2e",
@@ -18,19 +25,31 @@ export default defineConfig({
   projects: [
     {
       name: "desktop-chromium",
+      testIgnore: performanceTestPattern,
       use: { ...devices["Desktop Chrome"] },
     },
     {
       name: "mobile-chromium",
+      testIgnore: performanceTestPattern,
       use: { ...devices["Pixel 7"] },
     },
     {
       name: "firefox",
+      testIgnore: performanceTestPattern,
       use: { ...devices["Desktop Firefox"] },
     },
     {
       name: "mobile-webkit",
+      testIgnore: performanceTestPattern,
       use: { ...devices["iPhone 13"] },
+    },
+    {
+      name: "performance-chromium",
+      testMatch: performanceTestPattern,
+      dependencies: functionalProjectNames,
+      fullyParallel: false,
+      retries: 0,
+      use: { ...devices["Desktop Chrome"] },
     },
   ],
   webServer: {

@@ -413,13 +413,16 @@ Pages build in automated and documented manual checks.
 
 - **Description:** Split route features, inspect bundle composition, measure
   voicing interactions, optimize static assets, and run mobile Lighthouse
-  against the deployed release candidate.
+  against the deployed release candidate. Isolate the Playwright INP benchmark
+  after the functional browser matrix so unrelated parallel work cannot
+  contaminate the 200 ms budget.
 - **Expected outcome:** Initial JS is at most 250 kB compressed and all four
   Lighthouse categories score 90+, with the stated LCP/INP/CLS limits.
 - **Dependencies:** T-024, T-025.
-- **Requirement IDs:** PERF-001, PERF-002, PERF-003.
-- **Verification:** Bundle report, browser metrics, and preserved Lighthouse
-  artifacts in the release evidence.
+- **Requirement IDs:** PERF-001, PERF-002, PERF-003, PERF-004.
+- **Verification:** Bundle report, browser metrics, isolated and repeated
+  one-worker INP evidence, full-matrix project scheduling, and preserved
+  Lighthouse artifacts in the release evidence.
 
 ### T-027 - Completing browser and mobile compatibility
 

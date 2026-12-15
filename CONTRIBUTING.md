@@ -50,6 +50,11 @@ NEXT_PUBLIC_BASE_PATH=/fretarium npm run validate:static
 NEXT_PUBLIC_BASE_PATH=/fretarium npm run e2e
 ```
 
+For focused INP benchmark validation, run `npm run e2e:performance`. It skips
+the functional project dependencies and uses one worker. The normal
+`npm run e2e` command still runs the complete functional matrix before the
+isolated benchmark project.
+
 ## Pull requests
 
 Keep changes scoped, explain the user impact, and link the relevant spec

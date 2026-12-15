@@ -21,6 +21,7 @@
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
     "e2e": "playwright test",
+    "e2e:performance": "playwright test --project=performance-chromium --no-deps --workers=1",
     "e2e:headed": "playwright test --headed",
     "lighthouse": "lhci autorun --config=lighthouserc.cjs",
     "format": "prettier --check .",
