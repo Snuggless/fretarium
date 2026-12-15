@@ -362,7 +362,11 @@ interface ScalePosition {
   number: number;
   startFret: number;
   endFret: number;
+  requestedStartFret: number;
+  requestedEndFret: number;
+  clipped: boolean;
   anchorStringIndex: 0;
+  anchorFret: number;
   anchorDegreeIndex: number;
   notes: readonly FretboardNote[];
 }
@@ -628,27 +632,48 @@ octave.
 - Position 1 is the lowest root occurrence at or above the capo in that octave.
 - Remaining positions sort their anchors upward by scale degree.
 - For the five-box system, five anchors come from the parent major or minor
-  pentatonic intervals and each box spans four physical frets,
-  `start..start + 3`.
+  pentatonic intervals. Each anchor identifies the position but does not define
+  the left edge of its box.
+- The five boxes are authored as intervals relative to the first root anchor,
+  keeping every position inside one 12-fret cycle. Four positions span four
+  physical frets; the major second box and minor third box span five frets so
+  every string can contain its two parent-pentatonic locations.
 - For a six-note non-blues scale, six degree anchors are used.
 - For any seven-note scale, seven degree anchors are used and each box spans
   five physical frets, `start..start + 4`.
 - Major and minor blues use five-box parent-pentatonic anchors but include the
   additional blue note wherever it falls in each window.
-- Windows are clipped to the configured maximum fret, reported as clipped, and
-  never extended beyond the renderer range.
+- Requested windows are clipped independently at the capo and configured
+  maximum fret. A window with no physical intersection is omitted; this
+  prevents two numbered positions from silently displaying the same range.
+- Position data retains both requested and clipped physical ranges. Notes are
+  filtered through the physical range, including for blues scales.
 
-For standard E-A-D-G-B-E tuning, A minor pentatonic is rooted on low E fret 5.
-Its first window is frets 5-8 and contains pitch classes A, C, D, E, and G.
+For standard E-A-D-G-B-E tuning:
+
+| Scale | Parent box ranges | Low-string anchors |
+|---|---|---|
+| A major pentatonic | 4-7, 6-10, 9-12, 11-14, 14-17 | 5, 7, 9, 12, 14 |
+| A minor pentatonic | 5-8, 7-10, 9-13, 12-15, 14-17 | 5, 8, 10, 12, 15 |
+
+Position 1 therefore displays A major at frets 4-7 and A minor at frets 5-8.
+The wider second major box and third minor box contain the note needed to keep
+two parent-pentatonic locations on every string. Position 5 completes the
+current cycle and is not the position-1 shape transposed up an octave.
 
 ### Position proof-of-concept gate
 
 Before the scale UI, golden fixtures shall verify:
 
 - A minor pentatonic, standard tuning, position 1, frets 5-8.
+- A major pentatonic, standard tuning, position 1, frets 4-7 with anchor 5.
 - E major pentatonic, starting from open low E.
+- A major and A minor position-5 geometry distinct from position 1.
+- Wider major position 2 and minor position 3 geometry.
 - Drop D and DADGAD root movement.
 - Capo 5 with physical rather than relative fret labels.
+- Open-string and upper-neck clipping with requested-range reporting.
+- Unique displayed ranges for all available positions.
 - Harmonic minor degree windows.
 - Major and minor blues five-box counts.
 - Whole-tone six-position behavior.
@@ -1038,21 +1063,27 @@ results without copied shapes.
 ### Decision 4 - Degree-anchored position windows - 2026-12-10
 
 **Decision.** Number scale positions by ascending degree anchors on the
-physical low string, with five-box pentatonic/blues and degree-count windows
-for six/seven-note scales.
+physical low string. Pentatonic/blues anchors identify five positions but do
+not determine the four-fret window starts; six/seven-note scales retain
+degree-count, anchor-started windows.
 
 **Context.** "Position 1" varies across teaching systems and needs an
 unambiguous generated definition.
 
-**Options.** CAGED names, 3-notes-per-string systems, or a degree anchor. A CAGED
-system is visual but ambiguous in alternate tunings. Degree anchoring is
-deterministic.
+**Options.** CAGED names, 3-notes-per-string systems, window starts identical to
+anchors, unrestricted complete-window search, or interval-anchored five-box
+geometry. Named systems are ambiguous in alternate tunings. Anchor-started and
+unrestricted-search models respectively omit locations or repeat the first
+shape at the next octave.
 
-**Rationale.** It is generatable for custom tuning, produces the required A
-minor frets 5-8 example, and labels the reason for every range.
+**Rationale.** Interval-relative five-box geometry remains generatable for
+custom tuning, produces the required A major and A minor examples, preserves
+two parent notes per string through the single wider box, and gives all five
+positions distinct shapes inside one 12-fret cycle.
 
 **Impact.** Position windows may differ from a user's memorized named system,
-so the UI must show anchors, degree, and fret range.
+and an anchor can fall outside its selected window, so the UI must show anchor,
+degree, requested range, and physical range independently.
 
 **Review.** Reassess after the guitarist review of all golden fixtures.
 

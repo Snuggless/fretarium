@@ -150,6 +150,7 @@ export interface ScalePosition {
   readonly number: number;
   readonly startFret: number;
   readonly endFret: number;
+  readonly requestedStartFret: number;
   readonly requestedEndFret: number;
   readonly clipped: boolean;
   readonly anchorStringIndex: 0;

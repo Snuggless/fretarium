@@ -16,6 +16,8 @@ describe("scale explorer view model", () => {
     expect(model.range).toMatchObject({
       startFret: 5,
       endFret: 8,
+      requestedStartFret: 5,
+      requestedEndFret: 8,
       anchorFret: 5,
       clipped: false,
     });
@@ -32,6 +34,47 @@ describe("scale explorer view model", () => {
           note.isRoot,
       ),
     ).toBe(true);
+  });
+
+  it("keeps the A major position-1 anchor independent from its 4–7 range", () => {
+    const model = buildScaleViewModel(
+      {
+        ...SCALE_VIEW_DEFAULTS,
+        scaleId: "major-pentatonic",
+        rootPitchClass: 9,
+      },
+      DEFAULT_SETTINGS,
+    );
+    expect(model.ok).toBe(true);
+    if (!model.ok) {
+      throw new Error(model.reason);
+    }
+
+    expect(model.range).toMatchObject({
+      startFret: 4,
+      endFret: 7,
+      requestedStartFret: 4,
+      requestedEndFret: 7,
+      anchorFret: 5,
+      clipped: false,
+    });
+    expect(model.notes).toHaveLength(12);
+    expect(
+      Array.from(
+        { length: 6 },
+        (_, stringIndex) =>
+          model.notes.filter((note) => note.stringIndex === stringIndex).length,
+      ),
+    ).toEqual([2, 2, 2, 2, 2, 2]);
+    expect(
+      model.positions.map((position) => [position.startFret, position.endFret]),
+    ).toEqual([
+      [4, 7],
+      [6, 10],
+      [9, 12],
+      [11, 14],
+      [14, 17],
+    ]);
   });
 
   it("exposes the same position count as every authored scale definition", () => {
@@ -102,6 +145,7 @@ describe("scale explorer view model", () => {
     expect(model.range).toMatchObject({
       startFret: 7,
       endFret: 10,
+      requestedStartFret: 7,
       anchorFret: 7,
     });
     expect(model.notes.every((note) => note.spelling.accidental !== "sharp")).toBe(
@@ -124,11 +168,27 @@ describe("scale explorer view model", () => {
       throw new Error(model.reason);
     }
     expect(model.range).toMatchObject({
-      startFret: 22,
+      startFret: 21,
       endFret: 24,
+      requestedStartFret: 21,
       requestedEndFret: 25,
       clipped: true,
     });
+    expect(model.positions).toHaveLength(4);
     expect(model.notes.every((note) => note.fret <= 24)).toBe(true);
+  });
+
+  it("retains available positions when the selected box is outside the neck", () => {
+    const model = buildScaleViewModel(
+      { ...SCALE_VIEW_DEFAULTS, position: 5 },
+      { ...DEFAULT_SETTINGS, capoFret: 8 },
+    );
+
+    expect(model.ok).toBe(false);
+    if (model.ok) {
+      throw new Error("Expected position 5 to be unavailable");
+    }
+    expect(model.reason).toBe("position-unavailable");
+    expect(model.positions.map((position) => position.number)).toEqual([1, 2, 3, 4]);
   });
 });

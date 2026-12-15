@@ -5,6 +5,8 @@ import {
   DROP_D_TUNING,
   SCALE_DEFINITIONS,
   STANDARD_TUNING,
+  TUNING_PRESETS,
+  createCustomTuning,
   generateScalePositions,
   generateWholeNeckNotes,
   getScaleDefinition,
@@ -12,6 +14,7 @@ import {
   getScalePosition,
   getScaleSpellings,
   type FretboardContext,
+  type ScalePosition,
   type TheoryResult,
 } from "@/lib/theory";
 
@@ -165,26 +168,71 @@ describe("whole-neck scale projection", () => {
   });
 });
 
-describe("degree-anchored position risk gate", () => {
-  it("produces the approved A minor pentatonic position 1 at frets 5-8", () => {
-    const scale = successValue(getScaleDefinition("minor-pentatonic"));
-    const positions = successValue(generateScalePositions(scale, 9, CONTEXT));
-    const first = positions[0];
+describe("five-box position geometry", () => {
+  it.each([
+    [
+      "major-pentatonic",
+      [
+        [4, 7],
+        [6, 10],
+        [9, 12],
+        [11, 14],
+        [14, 17],
+      ],
+      [5, 7, 9, 12, 14],
+    ],
+    [
+      "minor-pentatonic",
+      [
+        [5, 8],
+        [7, 10],
+        [9, 13],
+        [12, 15],
+        [14, 17],
+      ],
+      [5, 8, 10, 12, 15],
+    ],
+  ] as const)(
+    "maps A %s anchors to the five-cycle box geometry",
+    (id, ranges, anchors) => {
+      const scale = successValue(getScaleDefinition(id));
+      const positions = successValue(generateScalePositions(scale, 9, CONTEXT));
+
+      expect(
+        positions.map((position) => [position.startFret, position.endFret]),
+      ).toEqual(ranges);
+      expect(positions.map((position) => position.anchorFret)).toEqual(anchors);
+      expect(positions.map((position) => position.requestedStartFret)).toEqual(
+        ranges.map(([start]) => start),
+      );
+      expect(positions.map((position) => position.requestedEndFret)).toEqual(
+        ranges.map(([, end]) => end),
+      );
+      expect(positions.map((position) => position.number)).toEqual([1, 2, 3, 4, 5]);
+      expect(positions.every((position) => !position.clipped)).toBe(true);
+      for (const position of positions) {
+        expect(notesPerString(position)).toEqual([2, 2, 2, 2, 2, 2]);
+      }
+    },
+  );
+
+  it("retains the A major position-1 low-string anchor inside frets 4-7", () => {
+    const scale = successValue(getScaleDefinition("major-pentatonic"));
+    const first = successValue(getScalePosition(scale, 9, 1, CONTEXT));
 
     expect(first).toMatchObject({
       number: 1,
-      startFret: 5,
-      endFret: 8,
+      startFret: 4,
+      endFret: 7,
+      requestedStartFret: 4,
+      requestedEndFret: 7,
       anchorStringIndex: 0,
       anchorFret: 5,
       anchorDegreeIndex: 0,
       clipped: false,
     });
-    expect(new Set(first?.notes.map((note) => note.pitchClass))).toEqual(
-      new Set([9, 0, 2, 4, 7]),
-    );
     expect(
-      first?.notes.some(
+      first.notes.some(
         (note) =>
           note.stringIndex === 0 &&
           note.fret === 5 &&
@@ -192,31 +240,96 @@ describe("degree-anchored position risk gate", () => {
           note.isRoot,
       ),
     ).toBe(true);
-    expect(positions).toHaveLength(5);
+    expect(
+      Array.from({ length: 6 }, (_, stringIndex) =>
+        first.notes
+          .filter((note) => note.stringIndex === stringIndex)
+          .map((note) => note.fret),
+      ),
+    ).toEqual([
+      [5, 7],
+      [4, 7],
+      [4, 7],
+      [4, 6],
+      [5, 7],
+      [5, 7],
+    ]);
   });
 
-  it("anchors E major pentatonic position 1 on the open low E", () => {
-    const scale = successValue(getScaleDefinition("major-pentatonic"));
-    const first = successValue(getScalePosition(scale, 4, 1, CONTEXT));
-    expect(first.startFret).toBe(0);
-    expect(first.endFret).toBe(3);
-    expect(first.anchorFret).toBe(0);
+  it("provides two parent notes per string for every unclipped standard-tuning root", () => {
+    for (const id of ["major-pentatonic", "minor-pentatonic"] as const) {
+      const scale = successValue(getScaleDefinition(id));
+      for (let root = 0; root < 12; root += 1) {
+        const positions = successValue(generateScalePositions(scale, root, CONTEXT));
+        expect(
+          positions.filter((position) => !position.clipped),
+          `${id}, root ${root}`,
+        ).not.toHaveLength(0);
+        for (const position of positions) {
+          if (!position.clipped) {
+            expect(
+              notesPerString(position),
+              `${id}, root ${root}, ${position.number}`,
+            ).toEqual([2, 2, 2, 2, 2, 2]);
+          }
+        }
+      }
+    }
+  });
+
+  it("preserves the five-cycle A major and A minor mapping in every tuning", () => {
+    for (const tuning of TUNING_PRESETS) {
+      for (const id of ["major-pentatonic", "minor-pentatonic"] as const) {
+        const scale = successValue(getScaleDefinition(id));
+        const positions = successValue(
+          generateScalePositions(scale, 9, { ...CONTEXT, tuning }),
+        );
+        expect(positions, `${tuning.id}, ${id}`).toHaveLength(5);
+        expect(
+          positions.every((position) => !position.clipped),
+          `${tuning.id}, ${id}`,
+        ).toBe(true);
+        const firstAnchor = positions[0]?.anchorFret ?? 0;
+        const offsets = id === "major-pentatonic" ? [-1, 1, 4, 6, 9] : [0, 2, 4, 7, 9];
+        expect(
+          positions.map((position) => position.startFret),
+          `${tuning.id}, ${id}`,
+        ).toEqual(offsets.map((offset) => firstAnchor + offset));
+        expect(new Set(positions.map(visibleRange)).size).toBe(positions.length);
+      }
+    }
   });
 
   it.each([
     [DROP_D_TUNING, 7],
     [DADGAD_TUNING, 7],
   ] as const)(
-    "moves anchors from the alternate physical low string",
+    "moves anchors and box selection from the alternate physical low string",
     (tuning, fret) => {
       const scale = successValue(getScaleDefinition("minor-pentatonic"));
       const first = successValue(getScalePosition(scale, 9, 1, { ...CONTEXT, tuning }));
       expect(first.anchorFret).toBe(fret);
-      expect(first.startFret).toBe(fret);
+      expect(first.requestedStartFret).toBe(fret);
+      expect(notesPerString(first)).toEqual([2, 2, 2, 2, 2, 2]);
     },
   );
 
-  it("reports later anchors as physical labels at and above a capo", () => {
+  it("reports requested and physical clipping at the open-string boundary", () => {
+    const scale = successValue(getScaleDefinition("major-pentatonic"));
+    const first = successValue(getScalePosition(scale, 4, 1, CONTEXT));
+
+    expect(first).toMatchObject({
+      requestedStartFret: -1,
+      requestedEndFret: 2,
+      startFret: 0,
+      endFret: 2,
+      anchorFret: 0,
+      clipped: true,
+    });
+    expect(first.notes.every((note) => note.fret >= 0)).toBe(true);
+  });
+
+  it("reports absolute capo frets and omits boxes with no playable intersection", () => {
     const scale = successValue(getScaleDefinition("minor-pentatonic"));
     const positions = successValue(
       generateScalePositions(scale, 9, {
@@ -225,26 +338,141 @@ describe("degree-anchored position risk gate", () => {
         maxFret: 24,
       }),
     );
-    expect(positions[0]).toMatchObject({
-      anchorFret: 17,
-      startFret: 17,
-      endFret: 20,
-    });
+
+    expect(positions).toHaveLength(4);
+    expect(positions.map((position) => position.number)).toEqual([1, 2, 3, 4]);
+    expect(positions.map((position) => [position.startFret, position.endFret])).toEqual(
+      [
+        [17, 20],
+        [19, 22],
+        [21, 24],
+        [24, 24],
+      ],
+    );
+    expect(
+      positions.map((position) => [position.anchorFret, position.startFret]),
+    ).toEqual([
+      [17, 17],
+      [20, 19],
+      [22, 21],
+      [24, 24],
+    ]);
+    expect(new Set(positions.map(visibleRange)).size).toBe(positions.length);
     expect(positions.every((position) => position.startFret >= 6)).toBe(true);
   });
 
-  it("uses five parent-pentatonic anchors for both blues scales", () => {
-    for (const id of ["major-blues", "minor-blues"] as const) {
+  it.each([
+    ["major-blues", "major-pentatonic"],
+    ["minor-blues", "minor-pentatonic"],
+  ] as const)(
+    "uses complete %s parent geometry and includes its blue note",
+    (id, parentId) => {
       const scale = successValue(getScaleDefinition(id));
+      const parent = successValue(getScaleDefinition(parentId));
+      const parentPitchClasses = new Set(getScaleNotes(parent, 9));
       const positions = successValue(generateScalePositions(scale, 9, CONTEXT));
+
       expect(positions).toHaveLength(5);
+      for (const position of positions) {
+        const counts = Array.from(
+          { length: 6 },
+          (_, stringIndex) =>
+            position.notes.filter(
+              (note) =>
+                note.stringIndex === stringIndex &&
+                parentPitchClasses.has(note.pitchClass),
+            ).length,
+        );
+        expect(counts).toEqual([2, 2, 2, 2, 2, 2]);
+      }
       expect(
-        positions.every((position) => position.endFret - position.startFret === 3),
+        positions.some((position) =>
+          position.notes.some((note) => !parentPitchClasses.has(note.pitchClass)),
+        ),
       ).toBe(true);
-      expect(positions.flatMap((position) => position.notes)).not.toHaveLength(0);
-    }
+    },
+  );
+
+  it("clips at the configured neck boundary without duplicate visible ranges", () => {
+    const scale = successValue(getScaleDefinition("minor-pentatonic"));
+    const positions = successValue(
+      generateScalePositions(scale, 9, { ...CONTEXT, maxFret: 16 }),
+    );
+    const fifth = positions[4];
+
+    expect(fifth).toMatchObject({
+      anchorFret: 15,
+      requestedStartFret: 14,
+      requestedEndFret: 17,
+      startFret: 14,
+      endFret: 16,
+      clipped: true,
+    });
+    expect(new Set(positions.map(visibleRange)).size).toBe(positions.length);
+    expect(
+      positions.every((position) => position.notes.every((note) => note.fret <= 16)),
+    ).toBe(true);
   });
 
+  it.each(["major-pentatonic", "minor-pentatonic"] as const)(
+    "keeps %s position 1 and position 5 in distinct, non-octave-shifted shapes",
+    (id) => {
+      const scale = successValue(getScaleDefinition(id));
+      const positions = successValue(generateScalePositions(scale, 9, CONTEXT));
+      const first = positions[0];
+      const fifth = positions[4];
+
+      expect(first).toBeDefined();
+      expect(fifth).toBeDefined();
+      expect(fifth?.startFret).not.toBe(
+        (first?.startFret ?? Number.NEGATIVE_INFINITY) + 12,
+      );
+      expect(new Set(positions.map(positionShape)).size).toBe(5);
+    },
+  );
+
+  it("applies the authored five-cycle windows deterministically to a custom tuning", () => {
+    const tuning = successValue(
+      createCustomTuning(["C2", "C#2", "D2", "D#2", "E2", "F2"], "clustered"),
+    );
+    const scale = successValue(getScaleDefinition("minor-pentatonic"));
+    const context = { ...CONTEXT, tuning };
+    const first = successValue(generateScalePositions(scale, 0, context));
+    const second = successValue(generateScalePositions(scale, 0, context));
+
+    expect(second).toEqual(first);
+    expect(first).toHaveLength(5);
+    expect(new Set(first.map(visibleRange)).size).toBe(first.length);
+  });
+
+  it("keeps position data unchanged for left-handed display", () => {
+    const scale = successValue(getScaleDefinition("minor-pentatonic"));
+    const right = successValue(generateScalePositions(scale, 9, CONTEXT));
+    const left = successValue(
+      generateScalePositions(scale, 9, {
+        ...CONTEXT,
+        handedness: "left",
+      }),
+    );
+    expect(left).toEqual(right);
+  });
+
+  it("returns no-result when the first root anchor lies beyond the configured neck", () => {
+    const scale = successValue(getScaleDefinition("minor-pentatonic"));
+    expect(
+      generateScalePositions(scale, 9, {
+        ...CONTEXT,
+        capoFret: 18,
+        maxFret: 18,
+      }),
+    ).toMatchObject({
+      ok: false,
+      errors: [{ code: "no-result", field: "scale.positions" }],
+    });
+  });
+});
+
+describe("degree-per-position regression", () => {
   it("uses degree-count positions and five-fret windows for six/seven-note scales", () => {
     const wholeTone = successValue(getScaleDefinition("whole-tone"));
     const harmonicMinor = successValue(getScaleDefinition("harmonic-minor"));
@@ -267,50 +495,31 @@ describe("degree-anchored position risk gate", () => {
         (position) => position.endFret - position.startFret === 4,
       ),
     ).toBe(true);
-  });
-
-  it("clips at the configured neck boundary and never emits fret 25", () => {
-    const scale = successValue(getScaleDefinition("minor-pentatonic"));
-    const positions = successValue(
-      generateScalePositions(scale, 9, { ...CONTEXT, maxFret: 17 }),
-    );
-    const fifth = positions[4];
-
-    expect(fifth).toMatchObject({
-      anchorFret: 15,
-      startFret: 15,
-      endFret: 17,
-      requestedEndFret: 18,
-      clipped: true,
-    });
     expect(
-      positions.every((position) => position.notes.every((note) => note.fret <= 17)),
+      [...wholeTonePositions, ...harmonicPositions].every(
+        (position) => position.startFret === position.requestedStartFret,
+      ),
     ).toBe(true);
   });
-
-  it("keeps position data unchanged for left-handed display", () => {
-    const scale = successValue(getScaleDefinition("minor-pentatonic"));
-    const right = successValue(generateScalePositions(scale, 9, CONTEXT));
-    const left = successValue(
-      generateScalePositions(scale, 9, {
-        ...CONTEXT,
-        handedness: "left",
-      }),
-    );
-    expect(left).toEqual(right);
-  });
-
-  it("returns no-result when the anchor lies beyond the configured neck", () => {
-    const scale = successValue(getScaleDefinition("minor-pentatonic"));
-    expect(
-      generateScalePositions(scale, 9, {
-        ...CONTEXT,
-        capoFret: 18,
-        maxFret: 18,
-      }),
-    ).toMatchObject({
-      ok: false,
-      errors: [{ code: "no-result", field: "scale.positions" }],
-    });
-  });
 });
+
+function notesPerString(position: ScalePosition): readonly number[] {
+  return Array.from(
+    { length: 6 },
+    (_, stringIndex) =>
+      position.notes.filter((note) => note.stringIndex === stringIndex).length,
+  );
+}
+
+function visibleRange(position: {
+  readonly startFret: number;
+  readonly endFret: number;
+}): string {
+  return `${position.startFret}:${position.endFret}`;
+}
+
+function positionShape(position: ScalePosition): string {
+  return position.notes
+    .map((note) => `${note.stringIndex}:${note.fret - position.startFret}`)
+    .join(",");
+}
