@@ -17,7 +17,7 @@ Use the committed versions in `package.json`, `package-lock.json`, `.nvmrc`, and
 - Strict TypeScript 7.0.2 with the TypeScript 7 native `tsc`
 - Tailwind CSS 4.3.5
 - Node.js 26.15.0 and npm 12.2.3
-- Vitest 5.1.2, Playwright 1.65.2, and Workbox 7.4.1
+- Vitest 5.1.2, Playwright 1.66.0, and Workbox 7.4.1
 
 | Path                                                                         | Responsibility                                                    |
 | ---------------------------------------------------------------------------- | ----------------------------------------------------------------- |
