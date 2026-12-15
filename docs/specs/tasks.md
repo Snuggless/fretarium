@@ -170,19 +170,25 @@ golden and negative unit tests with no React/browser dependency.
 
 - **Description:** Author scale interval definitions and implement whole-neck
   derivation, independently selected five-box parent-pentatonic windows,
-  six-note positions, and seven-note degree-anchored windows.
+  six-note degree positions, default CAGED major/mode shapes, and tonic-relative
+  seven-note 3NPS patterns.
 - **Expected outcome:** The generator returns deterministic, clipped physical
-  fret ranges for standard, alternate, and capo tunings. Pentatonic anchors
-  remain visible independently of their window starts, and six/seven-note
-  degree-per-position behavior is unchanged.
+  patterns for standard, alternate, and capo tunings. Pentatonic anchors remain
+  visible independently of their window starts; seven-note patterns carry
+  exact per-string notes, anchor/hand metadata, and modal parent context.
 - **Dependencies:** T-006, T-007.
 - **Requirement IDs:** SCA-001, SCA-004, SCA-005, SCA-006, SCA-007, SCA-009,
-  SCA-012, SCA-013, SCA-014, SCA-015.
+  SCA-012, SCA-013, SCA-014, SCA-015, SCA-017, SCA-018, SCA-019, SCA-020,
+  SCA-022.
 - **Verification:** A major pentatonic frets 4-7 with anchor 5, A minor
   pentatonic frets 5-8, A major position 2 at 6-10, A minor position 3 at
   9-13, distinct non-octave-repeated position 5 geometry, two-location-per-string
   fixtures across roots, alternate tuning/capo matrices, blues-parent coverage,
-  unique ranges, clipping tests, and unchanged six/seven-note fixtures.
+  F-sharp major shapes at starts 1, 4, 6, 8, and 10, D major 3NPS position 7 at
+  frets 9-14, G Ionian upper-string frets through 8,
+  A Dorian/G Ionian pitch-location equivalence, CAGED shape IDs, and an
+  unsupported CAGED/tuning result. Six-note degree fixtures remain unchanged;
+  seven-note degree-window generation remains unavailable.
 - **Risk:** **High - position semantics.** Musician review is a gate for UI
   work.
 
@@ -299,29 +305,35 @@ voicing, persist choices, use templates, and reopen the same state.
 ## Phase 7 - Scales and positions
 
 **Phase acceptance.** Every v1 scale is available across whole-neck and
-numbered-position views and shareable with validation-safe URLs.
+explicitly named pattern-position views and shareable with validation-safe
+URLs.
 
 ### T-018 - Building the scale explorer
 
 - **Description:** Implement scale/root/spelling flow, descriptions, whole-neck
-  and position selectors, label modes, root highlighting, and non-scale toggle.
+  and pattern selectors, explicit system labels, label modes, root highlighting,
+  modal parent details, and non-scale toggle.
 - **Expected outcome:** A user can move among all required scales while tuning,
   capo, handedness, and labels stay synchronized.
 - **Dependencies:** T-009, T-011, T-012, T-013.
-- **Requirement IDs:** SCA-001, SCA-002, SCA-003, SCA-008, SCA-009.
+- **Requirement IDs:** SCA-001, SCA-002, SCA-003, SCA-008, SCA-009, SCA-016,
+  SCA-018, SCA-019, SCA-020, SCA-022.
 - **Verification:** Scale catalog, mobile view switching, note-list semantic
   output, and setting synchronization e2e.
 
 ### T-019 - Adding scale deep links
 
 - **Description:** Parse and serialize a validated query for scale, root, view,
-  position, and label state under the base path; surface invalid values without
-  evaluating raw input.
+  explicit pattern-system/version, position or shape, and label state under the
+  base path; migrate removed position-only, `degree-per-position`, and
+  transitional five-shape links to current CAGED state and surface invalid
+  values without evaluating raw input.
 - **Expected outcome:** A shared scale view restores consistently from a static
   Pages URL and never corrupts settings or stored data.
 - **Dependencies:** T-018, T-004.
-- **Requirement IDs:** SCA-010, SCA-011.
-- **Verification:** Valid round trip, invalid enum/range, extra values, and
+- **Requirement IDs:** SCA-010, SCA-011, SCA-021.
+- **Verification:** Current v2 round trip, old-link semantic migration,
+  invalid enum/system/range, extra values, CAGED letter identifiers, and
   static sub-path e2e.
 
 ## Phase 8 - Circle of fifths and key explorer
@@ -530,9 +542,9 @@ root and explicit `/fretarium` static exports without adding runtime services.
 | THY-005 through THY-006 | T-007 |
 | CHD-001, CHD-003 through CHD-008, CHD-015 | T-008, T-016 |
 | CHD-002, CHD-009 through CHD-014 | T-015, T-016, T-017 |
-| SCA-001, SCA-004 through SCA-007, SCA-009 | T-009, T-018 |
-| SCA-002, SCA-003, SCA-008 | T-018 |
-| SCA-010 through SCA-011 | T-019 |
+| SCA-001, SCA-004 through SCA-007, SCA-009, SCA-012 through SCA-015, SCA-017 through SCA-020, SCA-022 | T-009, T-018 |
+| SCA-002, SCA-003, SCA-008, SCA-016 | T-018 |
+| SCA-010 through SCA-011, SCA-021 | T-019 |
 | FRT-001 through FRT-006 | T-011 |
 | KEY-001 through KEY-005 | T-010, T-020 |
 | DAT-001 through DAT-005 | T-012, T-013 |
@@ -580,7 +592,7 @@ into signoff.
 | T-006 | Complete — pure pitch, spelling, transposition, and tuning engine |
 | T-007 | Complete — physical capo and handedness semantics |
 | T-008 | Complete — exhaustive bounded voicings and automated risk fixtures |
-| T-009 | Complete — independent pentatonic boxes and degree-position fixtures |
+| T-009 | Complete — pentatonic boxes, CAGED shapes, 3NPS, and scoped degree fixtures |
 | T-010 | Complete — key analysis and progression templates |
 | T-011 | Complete — accessible shared SVG and structured note list |
 | T-012 | Complete — settings provider, hydration, and pre-paint theme proof |

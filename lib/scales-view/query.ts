@@ -2,19 +2,24 @@ import { BASE_PATH, appPath, normalizeBasePath } from "@/lib/base-path";
 import {
   SCALE_DEFINITIONS,
   formatNote,
+  getScalePositionSystems,
   parseNote,
   spellPitchClass,
   type AccidentalPreference,
+  type CagedShape,
+  type ScalePositionSystem,
 } from "@/lib/theory";
 
 export type ScaleViewMode = "whole" | "position";
 export type ScaleLabelMode = "note" | "interval" | "degree";
+export type ScalePatternId = number | CagedShape;
 
 export interface ScaleViewState {
   readonly scaleId: string;
   readonly rootPitchClass: number;
   readonly view: ScaleViewMode;
-  readonly position: number;
+  readonly positionSystem: ScalePositionSystem;
+  readonly position: ScalePatternId;
   readonly labelMode: ScaleLabelMode;
   readonly highlightRoots: boolean;
   readonly showNonScale: boolean;
@@ -22,9 +27,11 @@ export interface ScaleViewState {
 
 export type ScaleQueryField =
   | "query"
+  | "version"
   | "scale"
   | "root"
   | "view"
+  | "system"
   | "position"
   | "label"
   | "roots"
@@ -32,7 +39,7 @@ export type ScaleQueryField =
   | "unknown";
 
 export type ScaleQueryIssueCode =
-  "unsupported" | "duplicate" | "out-of-range" | "too-long";
+  "unsupported" | "duplicate" | "out-of-range" | "too-long" | "migrated" | "removed";
 
 export interface ScaleQueryIssue {
   readonly field: ScaleQueryField;
@@ -48,6 +55,7 @@ export const SCALE_VIEW_DEFAULTS: ScaleViewState = Object.freeze({
   scaleId: "minor-pentatonic",
   rootPitchClass: 9,
   view: "position",
+  positionSystem: "five-box",
   position: 1,
   labelMode: "degree",
   highlightRoots: true,
@@ -56,10 +64,15 @@ export const SCALE_VIEW_DEFAULTS: ScaleViewState = Object.freeze({
 
 const MAX_QUERY_LENGTH = 512;
 const KNOWN_KEYS = new Set([
+  "v",
+  "version",
   "scale",
   "root",
   "view",
+  "system",
+  "positionSystem",
   "position",
+  "pattern",
   "label",
   "roots",
   "rootHighlight",
@@ -121,25 +134,95 @@ export function parseScaleQuery(search: string): ParsedScaleQuery {
     }
   }
 
-  const positionValue = readField(params, "position", "position", issues);
-  if (positionValue !== undefined) {
-    const position = Number(positionValue);
-    const definition = SCALE_BY_ID.get(state.scaleId);
-    const positionCount =
-      definition?.positionSystem === "five-box"
-        ? 5
-        : (definition?.intervals.length ?? 1);
-    if (
-      !/^[1-9]\d*$/u.test(positionValue) ||
-      !Number.isSafeInteger(position) ||
-      position < 1 ||
-      position > positionCount
-    ) {
+  const definition = SCALE_BY_ID.get(state.scaleId) ?? SCALE_DEFINITIONS[0];
+  const versionValue = readAliasedField(params, ["v", "version"], "version", issues);
+  const versionIsCurrent = versionValue === undefined || versionValue === "2";
+  if (versionValue !== undefined && !versionIsCurrent) {
+    issues.push({ field: "version", code: "unsupported" });
+  }
+
+  const systemValue = readAliasedField(
+    params,
+    ["system", "positionSystem"],
+    "system",
+    issues,
+  );
+  const positionValue = readAliasedField(
+    params,
+    ["position", "pattern"],
+    "position",
+    issues,
+  );
+  const supportedSystems = getScalePositionSystems(definition);
+  const isFiveShapeMigration =
+    systemValue === "five-shape" || systemValue === "scale-box";
+  const isLegacyDegreeSystem =
+    systemValue === "degree-per-position" || systemValue === "degree-window";
+  const isRemovedLegacyDegreeSystem =
+    isLegacyDegreeSystem && definition.intervals.length === 7;
+  const parsedSystem =
+    systemValue === undefined ? undefined : parsePositionSystem(systemValue);
+  let positionSystem =
+    parsedSystem !== undefined &&
+    versionIsCurrent &&
+    supportedSystems.includes(parsedSystem)
+      ? parsedSystem
+      : definition.positionSystem;
+  let forceDefaultPattern = false;
+  if (
+    systemValue !== undefined &&
+    !isFiveShapeMigration &&
+    !isRemovedLegacyDegreeSystem &&
+    (parsedSystem === undefined || !supportedSystems.includes(parsedSystem))
+  ) {
+    issues.push({ field: "system", code: "unsupported" });
+  }
+  if (isFiveShapeMigration && definition.intervals.length === 7) {
+    positionSystem = supportedSystems.includes("caged")
+      ? "caged"
+      : definition.positionSystem;
+    forceDefaultPattern = !supportedSystems.includes("caged");
+    issues.push({ field: "system", code: "migrated" });
+  } else if (isFiveShapeMigration) {
+    issues.push({ field: "system", code: "unsupported" });
+  } else if (isRemovedLegacyDegreeSystem) {
+    positionSystem = supportedSystems.includes("caged")
+      ? "caged"
+      : definition.positionSystem;
+    forceDefaultPattern = true;
+    issues.push({ field: "system", code: "removed" });
+  } else if (
+    systemValue === undefined &&
+    positionValue !== undefined &&
+    versionValue !== "2"
+  ) {
+    positionSystem =
+      definition.positionSystem === "five-box"
+        ? "five-box"
+        : definition.intervals.length === 6
+          ? "degree-per-position"
+          : definition.positionSystem;
+    if (definition.intervals.length === 7) {
+      forceDefaultPattern = true;
+      issues.push({ field: "position", code: "removed" });
+    }
+  } else if (systemValue === undefined && versionValue === "2") {
+    issues.push({ field: "system", code: "unsupported" });
+  }
+  state.positionSystem = positionSystem;
+
+  if (forceDefaultPattern) {
+    state.position = defaultPatternId(positionSystem);
+  } else if (positionValue !== undefined) {
+    const position = parsePatternId(positionValue, positionSystem, definition);
+    if (position === undefined) {
       issues.push({ field: "position", code: "out-of-range" });
-      state.position = SCALE_VIEW_DEFAULTS.position;
+      state.position = defaultPatternId(positionSystem);
     } else {
       state.position = position;
     }
+  } else {
+    state.position = defaultPatternId(positionSystem);
   }
 
   const labelValue = readField(params, "label", "label", issues);
@@ -193,9 +276,11 @@ export function serializeScaleQuery(
   preference: AccidentalPreference,
 ): string {
   const params = new URLSearchParams();
+  params.set("v", "2");
   params.set("scale", state.scaleId);
   params.set("root", rootToken(state.rootPitchClass, preference));
   params.set("view", state.view);
+  params.set("system", state.positionSystem);
   params.set("position", String(state.position));
   params.set("label", state.labelMode);
   params.set("roots", state.highlightRoots ? "on" : "off");
@@ -312,6 +397,55 @@ function parseLabelMode(value: string): ScaleLabelMode | undefined {
     return "degree";
   }
   return undefined;
+}
+
+export function defaultPatternId(system: ScalePositionSystem): ScalePatternId {
+  return system === "caged" ? "C" : 1;
+}
+
+function parsePositionSystem(value: string): ScalePositionSystem | undefined {
+  if (value === "five-box" || value === "pentatonic-box") {
+    return "five-box";
+  }
+  if (value === "degree-per-position" || value === "degree-window") {
+    return "degree-per-position";
+  }
+  if (value === "3nps" || value === "three-nps") {
+    return "3nps";
+  }
+  return value === "caged" ? "caged" : undefined;
+}
+
+function parsePatternId(
+  value: string,
+  system: ScalePositionSystem,
+  definition: (typeof SCALE_DEFINITIONS)[number],
+): ScalePatternId | undefined {
+  if (system === "caged") {
+    const shape = value.toUpperCase();
+    if (
+      shape === "C" ||
+      shape === "A" ||
+      shape === "G" ||
+      shape === "E" ||
+      shape === "D"
+    ) {
+      return shape;
+    }
+    const numeric = Number(value);
+    if (/^[1-5]$/u.test(value) && Number.isSafeInteger(numeric)) {
+      return (["C", "A", "G", "E", "D"] as const)[numeric - 1];
+    }
+    return undefined;
+  }
+  const number = Number(value);
+  const count = system === "five-box" ? 5 : definition.intervals.length;
+  return /^[1-9]\d*$/u.test(value) &&
+    Number.isSafeInteger(number) &&
+    number >= 1 &&
+    number <= count
+    ? number
+    : undefined;
 }
 
 function parseBoolean(value: string): boolean | undefined {

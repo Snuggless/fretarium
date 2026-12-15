@@ -77,11 +77,62 @@ describe("scale explorer view model", () => {
     ]);
   });
 
+  it("builds D major 3NPS position 7 from the lower wrapped octave", () => {
+    const model = buildScaleViewModel(
+      {
+        ...SCALE_VIEW_DEFAULTS,
+        scaleId: "major",
+        rootPitchClass: 2,
+        positionSystem: "3nps",
+        position: 7,
+      },
+      DEFAULT_SETTINGS,
+    );
+    expect(model.ok).toBe(true);
+    if (!model.ok) {
+      throw new Error(model.reason);
+    }
+
+    expect(model.range).toMatchObject({
+      startFret: 9,
+      endFret: 14,
+      anchorFret: 9,
+    });
+    expect(model.selectedPosition?.system).toBe("3nps");
+    expect(model.notes).toHaveLength(18);
+  });
+
+  it("exposes the mode parent while keeping Dorian tonic labels distinct", () => {
+    const model = buildScaleViewModel(
+      {
+        ...SCALE_VIEW_DEFAULTS,
+        scaleId: "dorian",
+        rootPitchClass: 9,
+        positionSystem: "3nps",
+        position: 1,
+      },
+      DEFAULT_SETTINGS,
+    );
+    expect(model.ok).toBe(true);
+    if (!model.ok) {
+      throw new Error(model.reason);
+    }
+
+    expect(model.selectedPosition?.modalContext).toEqual({
+      modeDegree: 2,
+      parentMajorRoot: 7,
+      parentPositionNumber: 2,
+    });
+    expect(model.scalePitchClasses[0]).toBe(9);
+  });
+
   it("exposes the same position count as every authored scale definition", () => {
     for (const definition of SCALE_DEFINITIONS) {
       const view: ScaleViewState = {
         ...SCALE_VIEW_DEFAULTS,
         scaleId: definition.id,
+        positionSystem: definition.positionSystem,
+        position: definition.positionSystem === "caged" ? "C" : 1,
       };
       const model = buildScaleViewModel(view, DEFAULT_SETTINGS);
       expect(model.ok).toBe(true);
@@ -89,7 +140,10 @@ describe("scale explorer view model", () => {
         continue;
       }
       expect(model.positions).toHaveLength(
-        definition.positionSystem === "five-box" ? 5 : definition.intervals.length,
+        definition.positionSystem === "five-box" ||
+          definition.positionSystem === "caged"
+          ? 5
+          : definition.intervals.length,
       );
     }
   });

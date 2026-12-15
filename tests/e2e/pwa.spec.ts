@@ -9,7 +9,7 @@ const V1_ROUTES = [
   "./trainer/",
   "./circle/",
   "./settings/",
-  "./scales/?scale=major&root=C%23&view=position&position=1&label=degree",
+  "./scales/?v=2&scale=major&root=C%23&view=position&system=caged&position=C&label=degree",
 ];
 
 test("all v1 routes reload offline after service-worker control", async ({

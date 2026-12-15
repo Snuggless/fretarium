@@ -41,7 +41,11 @@ export interface ScaleViewModel {
 
 export interface ScaleViewFailure {
   readonly ok: false;
-  readonly reason: "unsupported-scale" | "position-unavailable" | "notes-unavailable";
+  readonly reason:
+    | "unsupported-scale"
+    | "position-unsupported"
+    | "position-unavailable"
+    | "notes-unavailable";
   readonly definition: ScaleDefinition | null;
   readonly positions: readonly ScalePosition[];
 }
@@ -76,6 +80,7 @@ export function buildScaleViewModel(
     definition.value,
     view.rootPitchClass,
     context,
+    view.positionSystem,
   );
 
   if (view.view === "whole" && !wholeNotes.ok) {
@@ -89,7 +94,9 @@ export function buildScaleViewModel(
   if (view.view === "position" && !positions.ok) {
     return {
       ok: false,
-      reason: "position-unavailable",
+      reason: positions.errors.some((error) => error.code === "unsupported-combination")
+        ? "position-unsupported"
+        : "position-unavailable",
       definition: definition.value,
       positions: Object.freeze([]),
     };
@@ -98,8 +105,9 @@ export function buildScaleViewModel(
   const selectedPosition =
     view.view === "position"
       ? positions.ok
-        ? (positions.value.find((candidate) => candidate.number === view.position) ??
-          null)
+        ? (positions.value.find(
+            (candidate) => candidate.patternId === String(view.position),
+          ) ?? null)
         : null
       : null;
 

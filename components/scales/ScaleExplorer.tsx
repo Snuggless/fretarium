@@ -7,9 +7,11 @@ import { Fretboard } from "@/components/fretboard/Fretboard";
 import {
   buildScaleSharePath,
   buildScaleShareUrl,
+  defaultPatternId,
   parseScaleQuery,
   SCALE_VIEW_DEFAULTS,
   type ScaleLabelMode,
+  type ScalePatternId,
   visibleRootToken,
   type ScaleViewState,
 } from "@/lib/scales-view/query";
@@ -21,10 +23,13 @@ import {
 import { SCALE_STRINGS } from "@/lib/strings/scales";
 import {
   formatNote,
+  getScalePositionSystems,
   SCALE_DEFINITIONS,
   type AccidentalPreference,
+  type CagedShape,
   type Note,
   type ScaleDefinition,
+  type ScalePositionSystem,
 } from "@/lib/theory";
 
 import styles from "./ScaleExplorer.module.css";
@@ -38,6 +43,9 @@ export function ScaleExplorer() {
   const { state, dispatch, hydrated } = useAppState();
   const [view, setView] = useState<ScaleViewState>({ ...SCALE_VIEW_DEFAULTS });
   const [linkWarning, setLinkWarning] = useState(false);
+  const [linkMigration, setLinkMigration] = useState<"five-shape" | "legacy" | null>(
+    null,
+  );
   const [queryApplied, setQueryApplied] = useState(false);
   const [origin, setOrigin] = useState("");
   const [copyStatus, setCopyStatus] = useState("");
@@ -55,6 +63,13 @@ export function ScaleExplorer() {
       queryAppliedRef.current = true;
       setView(parsed.state);
       setLinkWarning(parsed.issues.length > 0);
+      setLinkMigration(
+        parsed.issues.some((issue) => issue.code === "removed")
+          ? "legacy"
+          : parsed.issues.some((issue) => issue.code === "migrated")
+            ? "five-shape"
+            : null,
+      );
       setQueryApplied(true);
     });
   }, [hydrated]);
@@ -70,10 +85,23 @@ export function ScaleExplorer() {
   const selectedDefinition =
     SCALE_DEFINITIONS.find((definition) => definition.id === view.scaleId) ??
     SCALE_DEFINITIONS[0];
-  const positionCount =
+  const availablePatterns =
     model.positions.length > 0
-      ? model.positions.length
-      : scalePositionCount(selectedDefinition);
+      ? model.positions.map((position) => position.patternId)
+      : Array.from(
+          {
+            length: scalePositionCount(selectedDefinition, view.positionSystem),
+          },
+          (_, index) => String(patternIdFor(view.positionSystem, index + 1)),
+        );
+  const positionSystems = getScalePositionSystems(selectedDefinition);
+  const selectedParentRoot =
+    model.ok && model.selectedPosition?.modalContext !== undefined
+      ? visibleRootToken(
+          model.selectedPosition.modalContext.parentMajorRoot,
+          state.settings.accidentalPreference,
+        )
+      : "";
   const rootLabel = visibleRootToken(
     view.rootPitchClass,
     state.settings.accidentalPreference,
@@ -86,6 +114,23 @@ export function ScaleExplorer() {
       : buildScaleShareUrl(view, state.settings.accidentalPreference, origin);
   const highlightedNotes =
     model.ok && ready ? notesWithRootHighlight(model.notes, view.highlightRoots) : [];
+  const diagramLabel = model.ok
+    ? SCALE_STRINGS.format.diagramLabel(
+        rootLabel,
+        selectedDefinition.name,
+        view.view === "whole"
+          ? SCALE_STRINGS.controls.wholeNeck
+          : SCALE_STRINGS.format.systemLabel(view.positionSystem),
+        view.view === "whole"
+          ? SCALE_STRINGS.controls.wholeNeck
+          : SCALE_STRINGS.format.patternButton(
+              view.positionSystem,
+              String(view.position),
+            ),
+        model.range.startFret,
+        model.range.endFret,
+      )
+    : "";
 
   const updateView = (change: Partial<ScaleViewState>) => {
     setView((current) => ({ ...current, ...change }));
@@ -137,9 +182,21 @@ export function ScaleExplorer() {
           aria-label={SCALE_STRINGS.accessibility.warningRegion}
         >
           <div>
-            <strong>{SCALE_STRINGS.warning.title}</strong>
-            <p>{SCALE_STRINGS.warning.message}</p>
-            <small>{SCALE_STRINGS.warning.defaults}</small>
+            <strong>
+              {linkMigration === "legacy"
+                ? SCALE_STRINGS.warning.removedTitle
+                : linkMigration === "five-shape"
+                  ? SCALE_STRINGS.warning.migratedTitle
+                  : SCALE_STRINGS.warning.title}
+            </strong>
+            <p>
+              {linkMigration === "legacy"
+                ? SCALE_STRINGS.warning.removedMessage
+                : linkMigration === "five-shape"
+                  ? SCALE_STRINGS.warning.migratedMessage
+                  : SCALE_STRINGS.warning.message}
+            </p>
+            {linkMigration === null && <small>{SCALE_STRINGS.warning.defaults}</small>}
           </div>
           <button
             className={styles.dismiss}
@@ -162,12 +219,17 @@ export function ScaleExplorer() {
               id="scale-select"
               value={view.scaleId}
               disabled={!ready}
-              onChange={(event) =>
+              onChange={(event) => {
+                const nextDefinition =
+                  SCALE_DEFINITIONS.find(
+                    (definition) => definition.id === event.currentTarget.value,
+                  ) ?? SCALE_DEFINITIONS[0];
                 updateView({
-                  scaleId: event.currentTarget.value,
-                  position: 1,
-                })
-              }
+                  scaleId: nextDefinition.id,
+                  positionSystem: nextDefinition.positionSystem,
+                  position: defaultPatternId(nextDefinition.positionSystem),
+                });
+              }}
             >
               {SCALE_DEFINITIONS.map((definition) => (
                 <option value={definition.id} key={definition.id}>
@@ -186,7 +248,7 @@ export function ScaleExplorer() {
               onChange={(event) =>
                 updateView({
                   rootPitchClass: Number(event.currentTarget.value),
-                  position: 1,
+                  position: defaultPatternId(view.positionSystem),
                 })
               }
             >
@@ -252,36 +314,85 @@ export function ScaleExplorer() {
           </fieldset>
 
           {view.view === "position" && (
-            <div className={styles.positions} data-testid="position-options">
-              <span id="scale-position-label">
-                {SCALE_STRINGS.controls.positionLabel}
-              </span>
-              <div
-                className={styles.positionRail}
-                role="group"
-                aria-labelledby="scale-position-label"
-              >
-                {Array.from({ length: positionCount }, (_, index) => {
-                  const number = index + 1;
-                  return (
-                    <button
-                      type="button"
-                      aria-pressed={view.position === number}
-                      aria-label={SCALE_STRINGS.format.positionButton(number)}
-                      disabled={!ready}
-                      onClick={() => updateView({ position: number })}
-                      key={number}
-                    >
-                      <span aria-hidden="true">{number}</span>
-                    </button>
-                  );
-                })}
+            <>
+              {positionSystems.length > 1 && (
+                <div className={styles.field}>
+                  <label htmlFor="scale-position-system">
+                    {SCALE_STRINGS.controls.system}
+                  </label>
+                  <select
+                    id="scale-position-system"
+                    value={view.positionSystem}
+                    aria-describedby="scale-position-system-description"
+                    disabled={!ready}
+                    onChange={(event) => {
+                      const positionSystem = event.currentTarget
+                        .value as ScalePositionSystem;
+                      updateView({
+                        positionSystem,
+                        position: defaultPatternId(positionSystem),
+                      });
+                    }}
+                  >
+                    {positionSystems.map((system) => (
+                      <option value={system} key={system}>
+                        {SCALE_STRINGS.format.systemOptionLabel(system)}
+                      </option>
+                    ))}
+                  </select>
+                  <small
+                    id="scale-position-system-description"
+                    className={styles.fieldDetail}
+                  >
+                    {SCALE_STRINGS.format.systemDescription(view.positionSystem)}
+                  </small>
+                </div>
+              )}
+              <div className={styles.positions} data-testid="position-options">
+                <span id="scale-position-label">
+                  {view.positionSystem === "caged"
+                    ? SCALE_STRINGS.controls.cagedLabel
+                    : SCALE_STRINGS.controls.positionLabel}
+                </span>
+                <div
+                  className={styles.positionRail}
+                  role="group"
+                  aria-labelledby="scale-position-label"
+                >
+                  {availablePatterns.map((pattern) => {
+                    return (
+                      <button
+                        type="button"
+                        aria-pressed={String(view.position) === String(pattern)}
+                        aria-label={SCALE_STRINGS.format.patternButton(
+                          view.positionSystem,
+                          String(pattern),
+                        )}
+                        disabled={!ready}
+                        onClick={() =>
+                          updateView({
+                            position:
+                              view.positionSystem === "caged"
+                                ? (String(pattern) as CagedShape)
+                                : Number(pattern),
+                          })
+                        }
+                        key={pattern}
+                      >
+                        <span aria-hidden="true">{pattern}</span>
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
-            </div>
+            </>
           )}
 
           <fieldset className={styles.fieldset} disabled={!ready}>
             <legend>{SCALE_STRINGS.controls.label}</legend>
+            <small className={styles.fieldDetail}>
+              {SCALE_STRINGS.controls.labelDetail}
+            </small>
             <div className={styles.segmented}>
               {(
                 [
@@ -372,11 +483,33 @@ export function ScaleExplorer() {
                 aria-live="polite"
               >
                 <div>
+                  <dt>{SCALE_STRINGS.status.system}</dt>
+                  <dd>
+                    {view.view === "whole"
+                      ? SCALE_STRINGS.controls.wholeNeck
+                      : SCALE_STRINGS.format.systemLabel(view.positionSystem)}
+                  </dd>
+                </div>
+                <div>
+                  <dt>{SCALE_STRINGS.status.pattern}</dt>
+                  <dd data-testid="scale-pattern">
+                    {view.view === "whole"
+                      ? SCALE_STRINGS.controls.wholeNeck
+                      : SCALE_STRINGS.format.patternButton(
+                          view.positionSystem,
+                          String(view.position),
+                        )}
+                  </dd>
+                </div>
+                <div>
                   <dt>{SCALE_STRINGS.status.anchor}</dt>
                   <dd data-testid="scale-anchor">
                     {view.view === "whole"
                       ? SCALE_STRINGS.format.neckStart(model.range.anchorFret)
-                      : SCALE_STRINGS.format.anchor(model.range.anchorFret)}
+                      : SCALE_STRINGS.format.anchor(
+                          model.range.anchorFret,
+                          (model.selectedPosition?.anchorStringIndex ?? 0) + 1,
+                        )}
                   </dd>
                 </div>
                 <div>
@@ -402,9 +535,32 @@ export function ScaleExplorer() {
                   </dd>
                 </div>
                 <div>
+                  <dt>{SCALE_STRINGS.status.handPosition}</dt>
+                  <dd data-testid="scale-hand-position">
+                    {model.selectedPosition === null
+                      ? SCALE_STRINGS.controls.wholeNeck
+                      : SCALE_STRINGS.format.handPosition(
+                          model.selectedPosition.handPositionFret,
+                          model.selectedPosition.upperStringShiftFret,
+                        )}
+                  </dd>
+                </div>
+                <div>
                   <dt>{SCALE_STRINGS.status.notes}</dt>
                   <dd>{SCALE_STRINGS.format.noteCount(highlightedNotes.length)}</dd>
                 </div>
+                {model.selectedPosition?.modalContext !== undefined && (
+                  <div>
+                    <dt>{SCALE_STRINGS.status.parent}</dt>
+                    <dd data-testid="scale-modal-context">
+                      {SCALE_STRINGS.format.parentMajor(
+                        selectedParentRoot,
+                        model.selectedPosition.modalContext.modeDegree,
+                        model.selectedPosition.modalContext.parentPositionNumber,
+                      )}
+                    </dd>
+                  </div>
+                )}
               </dl>
 
               <div className={styles.fretboardFrame}>
@@ -417,15 +573,7 @@ export function ScaleExplorer() {
                   notes={highlightedNotes}
                   labelMode={view.labelMode}
                   rootPitchClass={view.highlightRoots ? view.rootPitchClass : -1}
-                  ariaLabel={SCALE_STRINGS.format.diagramLabel(
-                    rootLabel,
-                    selectedDefinition.name,
-                    view.view === "whole"
-                      ? SCALE_STRINGS.controls.wholeNeck
-                      : SCALE_STRINGS.format.position(view.position),
-                    model.range.startFret,
-                    model.range.endFret,
-                  )}
+                  ariaLabel={diagramLabel}
                   id="scale-explorer-fretboard"
                 />
               </div>
@@ -461,15 +609,17 @@ export function ScaleExplorer() {
                   : SCALE_STRINGS.status.nonScaleOff}
               </p>
 
-              <StructuredNoteList notes={model.notes} />
+              <StructuredNoteList notes={model.notes} context={diagramLabel} />
             </>
           ) : (
             <div className={styles.empty} role="status">
               <strong>{SCALE_STRINGS.errors.title}</strong>
               <p>
-                {model.reason === "position-unavailable"
-                  ? SCALE_STRINGS.errors.position
-                  : SCALE_STRINGS.errors.whole}
+                {model.reason === "position-unsupported"
+                  ? SCALE_STRINGS.errors.unsupported
+                  : model.reason === "position-unavailable"
+                    ? SCALE_STRINGS.errors.position
+                    : SCALE_STRINGS.errors.whole}
               </p>
               {view.view === "position" && (
                 <button type="button" onClick={() => updateView({ view: "whole" })}>
@@ -555,16 +705,23 @@ function InstrumentSummary({
   );
 }
 
-function StructuredNoteList({ notes }: { notes: readonly DisplayScaleNote[] }) {
+function StructuredNoteList({
+  notes,
+  context,
+}: {
+  notes: readonly DisplayScaleNote[];
+  context: string;
+}) {
   return (
     <section className={styles.noteList} aria-labelledby="scale-note-list-title">
       <h3 id="scale-note-list-title">{SCALE_STRINGS.notes.heading}</h3>
+      <p className={styles.noteListContext}>{context}</p>
       <details>
         <summary>
           {SCALE_STRINGS.notes.summary}
           <span>{SCALE_STRINGS.format.noteCount(notes.length)}</span>
         </summary>
-        <ul aria-label={SCALE_STRINGS.accessibility.noteList}>
+        <ul aria-label={SCALE_STRINGS.format.noteListLabel(context)}>
           {notes.map((note) => (
             <li key={`${note.stringIndex}:${note.fret}:${note.pitchClass}`}>
               {SCALE_STRINGS.format.structuredNote(
@@ -594,6 +751,15 @@ function formatVisibleNote(note: DisplayScaleNote): string {
   return `${note.spelling.letter}${accidental}`;
 }
 
-function scalePositionCount(definition: ScaleDefinition): number {
-  return definition.positionSystem === "five-box" ? 5 : definition.intervals.length;
+function scalePositionCount(
+  definition: ScaleDefinition,
+  system: ScalePositionSystem,
+): number {
+  return system === "five-box" || system === "caged" ? 5 : definition.intervals.length;
+}
+
+function patternIdFor(system: ScalePositionSystem, index: number): ScalePatternId {
+  return system === "caged"
+    ? ((["C", "A", "G", "E", "D"] as const)[index - 1] ?? "C")
+    : index;
 }

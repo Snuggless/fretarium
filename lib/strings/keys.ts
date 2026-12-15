@@ -8,16 +8,20 @@ export const KEY_EXPLORER_QUERY = Object.freeze({
   key: "key",
   mode: "mode",
   template: "template",
+  version: "v",
   scale: "scale",
   root: "root",
   view: "view",
   position: "position",
+  system: "system",
   label: "label",
 });
 
 export const KEY_EXPLORER_SCALE_DEFAULTS = Object.freeze({
+  version: "2",
   view: "position",
-  position: "1",
+  system: "caged",
+  position: "C",
   label: "degree",
 });
 

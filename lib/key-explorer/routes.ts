@@ -76,10 +76,12 @@ export function buildScaleHref(
 
   return theorySuccess(
     withQuery(KEY_EXPLORER_ROUTES.scales, {
+      [KEY_EXPLORER_QUERY.version]: KEY_EXPLORER_SCALE_DEFAULTS.version,
       [KEY_EXPLORER_QUERY.scale]:
         selection.mode === "major" ? "major" : "natural-minor",
       [KEY_EXPLORER_QUERY.root]: note.value,
       [KEY_EXPLORER_QUERY.view]: KEY_EXPLORER_SCALE_DEFAULTS.view,
+      [KEY_EXPLORER_QUERY.system]: KEY_EXPLORER_SCALE_DEFAULTS.system,
       [KEY_EXPLORER_QUERY.position]: KEY_EXPLORER_SCALE_DEFAULTS.position,
       [KEY_EXPLORER_QUERY.label]: KEY_EXPLORER_SCALE_DEFAULTS.label,
     }),

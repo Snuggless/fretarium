@@ -133,8 +133,10 @@ test("links the selected key to every progression template and its scale", async
   );
   expect(scale.searchParams.get("scale")).toBe("major");
   expect(scale.searchParams.get("root")).toBe("C#");
+  expect(scale.searchParams.get("v")).toBe("2");
   expect(scale.searchParams.get("view")).toBe("position");
-  expect(scale.searchParams.get("position")).toBe("1");
+  expect(scale.searchParams.get("system")).toBe("caged");
+  expect(scale.searchParams.get("position")).toBe("C");
   expect(scale.searchParams.get("label")).toBe("degree");
   await expect(
     page.getByRole("heading", { level: 1, name: "Scale Explorer" }),

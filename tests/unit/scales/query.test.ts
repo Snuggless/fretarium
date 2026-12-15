@@ -22,6 +22,7 @@ describe("scale deep-link query", () => {
       scaleId: "harmonic-minor",
       rootPitchClass: 8,
       view: "whole" as const,
+      positionSystem: "3nps" as const,
       position: 6,
       labelMode: "interval" as const,
       highlightRoots: false,
@@ -32,6 +33,129 @@ describe("scale deep-link query", () => {
 
     expect(query).toContain("root=Ab");
     expect(parsed).toEqual({ state, issues: [] });
+  });
+
+  it("serializes current pattern links with an explicit version and system", () => {
+    const state = {
+      ...SCALE_VIEW_DEFAULTS,
+      scaleId: "major",
+      rootPitchClass: 2,
+      positionSystem: "3nps" as const,
+      position: 7,
+    };
+    const query = serializeScaleQuery(state, "sharp");
+
+    expect(query).toContain("v=2");
+    expect(query).toContain("system=3nps");
+    expect(query).toContain("position=7");
+    expect(parseScaleQuery(query)).toEqual({ state, issues: [] });
+  });
+
+  it("maps transitional five-shape links to the equivalent CAGED shape", () => {
+    const parsed = parseScaleQuery(
+      "?v=2&scale=major&root=F%23&view=position&system=five-shape&position=5",
+    );
+
+    expect(parsed.state).toMatchObject({
+      scaleId: "major",
+      positionSystem: "caged",
+      position: "D",
+    });
+
+    expect(parsed.issues).toContainEqual({
+      field: "system",
+      code: "migrated",
+    });
+  });
+
+  it("resets transitional non-modal shape links to 3NPS", () => {
+    const parsed = parseScaleQuery(
+      "?v=2&scale=harmonic-minor&root=A&view=position&system=five-shape&position=4",
+    );
+
+    expect(parsed.state).toMatchObject({
+      positionSystem: "3nps",
+      position: 1,
+    });
+    expect(parsed.issues).toContainEqual({
+      field: "system",
+      code: "migrated",
+    });
+  });
+
+  it("removes old position-only major-scale degree windows visibly", () => {
+    const parsed = parseScaleQuery("?scale=major&root=D&view=position&position=7");
+
+    expect(parsed.state).toMatchObject({
+      scaleId: "major",
+      positionSystem: "caged",
+      position: "C",
+    });
+
+    expect(parsed.issues).toContainEqual({
+      field: "position",
+      code: "removed",
+    });
+  });
+
+  it("removes explicit seven-note degree-window links", () => {
+    const parsed = parseScaleQuery(
+      "?v=2&scale=major&root=D&view=position&system=degree-per-position&position=5",
+    );
+
+    expect(parsed.state).toMatchObject({
+      positionSystem: "caged",
+      position: "C",
+    });
+    expect(parsed.issues).toContainEqual({
+      field: "system",
+      code: "removed",
+    });
+  });
+
+  it("removes unknown-version seven-note legacy links visibly", () => {
+    const parsed = parseScaleQuery("?v=1&scale=major&root=D&view=position&position=7");
+
+    expect(parsed.state).toMatchObject({
+      scaleId: "major",
+      positionSystem: "caged",
+      position: "C",
+    });
+    expect(parsed.issues).toEqual(
+      expect.arrayContaining([
+        { field: "version", code: "unsupported" },
+        { field: "position", code: "removed" },
+      ]),
+    );
+  });
+
+  it("round-trips stable CAGED shape identifiers", () => {
+    const state = {
+      ...SCALE_VIEW_DEFAULTS,
+      scaleId: "major",
+      rootPitchClass: 7,
+      positionSystem: "caged" as const,
+      position: "G" as const,
+    };
+
+    expect(parseScaleQuery(serializeScaleQuery(state, "sharp"))).toEqual({
+      state,
+      issues: [],
+    });
+  });
+
+  it("keeps six-note degree-position links as a current system", () => {
+    const state = {
+      ...SCALE_VIEW_DEFAULTS,
+      scaleId: "whole-tone",
+      positionSystem: "degree-per-position" as const,
+      position: 6,
+    };
+
+    expect(parseScaleQuery(serializeScaleQuery(state, "sharp"))).toEqual({
+      state,
+      issues: [],
+    });
   });
 
   it.each([
@@ -63,13 +187,14 @@ describe("scale deep-link query", () => {
       scaleId: "major",
       rootPitchClass: SCALE_VIEW_DEFAULTS.rootPitchClass,
       view: "whole",
-      position: 1,
+      positionSystem: "caged",
+      position: "C",
       labelMode: "degree",
     });
     expect(parsed.issues).toEqual(
       expect.arrayContaining([
         { field: "root", code: "unsupported" },
-        { field: "position", code: "out-of-range" },
+        { field: "position", code: "removed" },
       ]),
     );
   });
@@ -131,7 +256,9 @@ describe("scale deep-link query", () => {
   it("builds a relative path from the configured application base path", () => {
     const path = buildScaleSharePath(SCALE_VIEW_DEFAULTS, "sharp");
 
-    expect(path).toMatch(/\/scales\/\?scale=minor-pentatonic/u);
+    expect(path).toMatch(
+      /\/scales\/\?v=2&scale=minor-pentatonic&root=A&view=position&system=five-box/u,
+    );
     expect(() => new URL(`https://example.test${path}`)).not.toThrow();
   });
 });
