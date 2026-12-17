@@ -724,6 +724,16 @@ The selected-key model is shared by the progression template and scale routes.
 The route links carry stable key parameters and open the destination client
 screen after the static HTML is served.
 
+The selected circle node uses the theme's semantic action foreground and
+background pair so all three visible labels meet normal-text contrast in either
+theme. A structural border or equivalent edge encodes selection in addition to
+colour, while the global focus indicator remains offset from that selected edge.
+The note remains unbroken, the major/minor and relative labels use a compact
+secondary hierarchy, and a selected node retains its relative label at narrow
+widths while unselected relative labels may yield space. The node preserves its
+44px target and the existing roving-radio semantics at 320 CSS pixels, 200%
+zoom, and reduced motion.
+
 ## Client state and persistence
 
 ### State ownership

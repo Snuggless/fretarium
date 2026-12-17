@@ -190,6 +190,7 @@ make otherwise unbounded requests testable.
 | KEY-003 | WHEN a key is selected, THE SYSTEM SHALL show the relative major or minor key. | US-005 | Parameterized test |
 | KEY-004 | THE SYSTEM SHALL provide links from a selected key to the corresponding chord-template and scale views. | US-002, US-005 | Navigation e2e |
 | KEY-005 | THE SYSTEM SHALL apply the active sharp/flat preference consistently within the circle, except where an established key signature requires fixed spelling. | US-005 | Spelling tests |
+| KEY-006 | WHEN a key is selected, THE SYSTEM SHALL keep its note, mode, and relative-key labels at WCAG 2.2 AA contrast in light and dark themes, distinguish selection without colour alone, and keep keyboard focus independently visible. | US-005, US-006 | Theme, contrast, keyboard, and responsive e2e |
 
 ### Settings and browser persistence
 
@@ -281,6 +282,7 @@ make otherwise unbounded requests testable.
 | EC-027 | A seven-note 3NPS family contains a lower-octave degree after position 1 | Wrap the anchor and select a complete per-string fingering; do not clip a monotonic high-fret window. |
 | EC-028 | CAGED is requested in Drop D, DADGAD, or a representative custom tuning | Report that the shape system is unsupported for that tuning and retain access to supported systems. |
 | EC-029 | A saved or shared seven-note link contains `position` without a current pattern-system marker, or names `degree-per-position` | Reset the pattern to CAGED C, show a removal notice, and serialize any newly copied link explicitly. |
+| EC-030 | A selected circle key includes an accidental at 320 CSS pixels or 200% zoom | Keep the note and selected relative-key label readable without clipping, preserve the 44px target, and avoid page-level horizontal overflow. |
 
 ## Failure and privacy policy
 

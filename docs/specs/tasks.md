@@ -353,6 +353,22 @@ chord/progression and scale workflows.
 - **Verification:** All-key theory integration, keyboard ring navigation, and
   destination-route e2e.
 
+### T-020A - Refining selected-key readability
+
+- **Description:** Use theme-aware semantic colors and a non-colour selection
+  edge for the selected circle node; preserve legible note, mode, and relative
+  labels, independent keyboard focus, accidental spelling, 44px targets, and
+  page containment at narrow widths and 200% zoom.
+- **Expected outcome:** The selected key is readable at a glance in light and
+  dark themes without changing ring theory, selection semantics, routes, or
+  offline behavior.
+- **Dependencies:** T-020.
+- **Requirement IDs:** KEY-006, A11Y-001, A11Y-002, A11Y-004, A11Y-005,
+  UX-001, UX-002.
+- **Verification:** All-key component semantics, 4.5:1 measured contrast in
+  both themes, Axe, separate keyboard focus, sharp/flat fit at 320px, reduced
+  motion, 200% zoom, static build, and destination-regression e2e.
+
 ## Phase 9 - Fretboard trainer
 
 **Phase acceptance.** All three no-audio practice modes work by keyboard and
