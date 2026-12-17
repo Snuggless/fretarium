@@ -3,7 +3,12 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { useAppState } from "@/components/app/AppStateProvider";
-import type { ChordQualityId, KeyMode, PitchClass } from "@/lib/theory";
+import type {
+  AccidentalPreference,
+  ChordQualityId,
+  KeyMode,
+  PitchClass,
+} from "@/lib/theory";
 import {
   DEFAULT_VOICING_FILTERS,
   appendProgressionChord,
@@ -275,6 +280,13 @@ export function ChordsWorkbench() {
     setVoicingPage(1);
   };
 
+  const changeAccidentalPreference = (preference: AccidentalPreference) => {
+    dispatch({
+      type: "update-settings",
+      settings: { accidentalPreference: preference },
+    });
+  };
+
   const focusChordControls = () => {
     document.getElementById("chord-root")?.focus();
   };
@@ -335,6 +347,7 @@ export function ChordsWorkbench() {
           onKeyRootChange={setKeyRoot}
           onKeyModeChange={setKeyMode}
           onTemplateChange={setTemplateId}
+          onAccidentalPreferenceChange={changeAccidentalPreference}
           onAdd={addChord}
           onReplace={replaceChord}
           onSelect={selectChord}

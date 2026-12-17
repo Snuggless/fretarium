@@ -21,6 +21,11 @@ export const CHORD_STRINGS = {
     title: "Build the progression",
     root: "Root",
     quality: "Quality",
+    spelling: "Note spelling",
+    spellingOptions: {
+      sharp: "Sharps",
+      flat: "Flats",
+    },
     add: "Add chord",
     replace: "Replace selected chord",
     selectChord: "Select chord",

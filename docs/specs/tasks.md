@@ -560,6 +560,27 @@ link fallback without expanding the privacy or runtime-network boundary.
   prove request construction and result handling; physical-device verification
   remains required for the operating system presentation itself.
 
+## Phase 15 - Progression spelling preference
+
+**Phase acceptance.** A user can switch chord-progression note spelling in place
+without changing progression data, with the choice accessible, persisted, and
+responsive.
+
+### T-033 - Adding the progression sharp/flat control
+
+- **Description:** Add an accessible control to the progression builder, wire
+  it to the existing global accidental setting, project all progression chord
+  labels through the active preference, and preserve key-required accidental
+  spellings only when they match that preference.
+- **Expected outcome:** Root options, active and saved progression labels, and
+  voicing root labels switch between sharp and flat spellings while chord
+  records, selected voicings, and order remain unchanged.
+- **Dependencies:** T-015, T-017, T-025.
+- **Requirement IDs:** CHD-016, CHD-017, CHD-018.
+- **Verification:** Formatter and component mutation tests, keyboard/Axe flow,
+  persistence reload, offline-compatible static build, 320 CSS-pixel
+  no-overflow and 200% zoom checks.
+
 ## Cross-phase risk gates
 
 | Gate | Owner evidence | Blocks |
@@ -584,6 +605,7 @@ link fallback without expanding the privacy or runtime-network boundary.
 | THY-005 through THY-006 | T-007 |
 | CHD-001, CHD-003 through CHD-008, CHD-015 | T-008, T-016 |
 | CHD-002, CHD-009 through CHD-014 | T-015, T-016, T-017 |
+| CHD-016 through CHD-018 | T-033 |
 | SCA-001, SCA-004 through SCA-007, SCA-009, SCA-012 through SCA-015, SCA-017 through SCA-020, SCA-022 | T-009, T-018 |
 | SCA-002, SCA-003, SCA-008, SCA-016 | T-018 |
 | SCA-010 through SCA-011, SCA-021 | T-019 |
@@ -659,3 +681,4 @@ into signoff.
 | T-030 | Complete on publish — version, main fast-forward, immutable tag, release, and deployed/offline smoke |
 | T-031 | Complete — canonical page metadata, static crawler files, structured data, and export assertions |
 | T-032 | Complete — capability-gated native scale sharing, accessible statuses, and copy fallback |
+| T-033 | Complete — progression sharp/flat control with data-preservation and responsive accessibility coverage |

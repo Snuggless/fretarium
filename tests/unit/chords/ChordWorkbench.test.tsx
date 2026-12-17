@@ -176,6 +176,82 @@ describe("Chord workbench", () => {
     );
   }, 15_000);
 
+  it("switches progression spelling without replacing chord data", async () => {
+    const user = userEvent.setup();
+    renderWorkbench();
+    await waitForHydration();
+
+    const sharp = screen.getByRole("radio", { name: "Sharps" });
+    const flats = screen.getByRole("radio", { name: "Flats" });
+    const root = screen.getByLabelText("Root");
+    expect(sharp).toBeChecked();
+    expect(within(root).getByRole("option", { name: "C♯" })).toBeInTheDocument();
+
+    await user.selectOptions(root, "1");
+    await user.click(screen.getByRole("button", { name: "Add chord" }));
+    await user.click(
+      screen.getAllByRole("button", { name: "Select this voicing" })[0]!,
+    );
+    await user.selectOptions(root, "3");
+    await user.click(screen.getByRole("button", { name: "Add chord" }));
+    await user.click(
+      screen.getAllByRole("button", { name: "Select this voicing" })[0]!,
+    );
+    await user.clear(screen.getByLabelText("Progression name"));
+    await user.type(screen.getByLabelText("Progression name"), "Chromatic");
+    await user.click(screen.getByRole("button", { name: "Save progression" }));
+
+    const original = await waitFor(() => {
+      const raw = window.localStorage.getItem("fretarium:state");
+      expect(raw).not.toBeNull();
+      const state = JSON.parse(raw ?? "{}") as {
+        progressions: Array<{
+          chords: Array<{
+            chord: { root: number; quality: string };
+            selectedVoicingId?: string;
+          }>;
+        }>;
+      };
+      const chords = state.progressions[0]?.chords;
+      expect(chords?.map((chord) => chord.chord.root)).toEqual([1, 3]);
+      expect(chords?.every((chord) => chord.selectedVoicingId !== undefined)).toBe(
+        true,
+      );
+      return chords;
+    });
+
+    flats.focus();
+    await user.keyboard(" ");
+
+    const ordered = screen.getByRole("list", { name: "Progression chord order" });
+    const saved = screen.getByRole("list", { name: "Saved progression order" });
+    expect(flats).toBeChecked();
+    expect(within(root).getByRole("option", { name: "D♭" })).toBeInTheDocument();
+    expect(within(ordered).getAllByRole("listitem")[0]).toHaveTextContent("D♭ Major");
+    expect(within(ordered).getAllByRole("listitem")[1]).toHaveTextContent("E♭ Major");
+    expect(within(ordered).getAllByText("Saved voicing")).toHaveLength(2);
+    expect(within(saved).getByText("D♭ Major · E♭ Major")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Selected voicing" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+
+    await waitFor(() => {
+      const raw = window.localStorage.getItem("fretarium:state");
+      const state = JSON.parse(raw ?? "{}") as {
+        settings: { accidentalPreference: string };
+        progressions: Array<{
+          chords: Array<{
+            chord: { root: number; quality: string };
+            selectedVoicingId?: string;
+          }>;
+        }>;
+      };
+      expect(state.settings.accidentalPreference).toBe("flat");
+      expect(state.progressions[0]?.chords).toEqual(original);
+    });
+  });
+
   it("fills all three templates from the selected key and labels their roles", async () => {
     const user = userEvent.setup();
     renderWorkbench();

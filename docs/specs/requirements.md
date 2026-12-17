@@ -141,6 +141,9 @@ make otherwise unbounded requests testable.
 | CHD-013 | WHEN a key is set, THE SYSTEM SHALL display a Roman-numeral interpretation of each progression chord in that key. | US-002, US-005 | Theory integration test |
 | CHD-014 | WHEN a supported common template is selected, THE SYSTEM SHALL fill a progression with I-V-vi-IV, ii-V-I, or 12-bar blues chords in the selected key. | US-002, US-005 | Parameterized e2e |
 | CHD-015 | THE SYSTEM SHALL not rely on an imported or copied chord-shape dataset for generated voicings. | US-008 | Source and dependency audit |
+| CHD-016 | WHEN sharp or flat spelling is selected in the progression builder, THE SYSTEM SHALL display the corresponding enharmonic spelling consistently in root options and progression chord labels while leaving natural note names unchanged. | US-002 | Component and e2e spelling tests |
+| CHD-017 | WHEN the progression spelling preference changes, THE SYSTEM SHALL preserve chord pitch classes, qualities, selected voicings, saved progression records, and chord order. | US-002, US-007 | Persistence and mutation tests |
+| CHD-018 | THE SYSTEM SHALL expose progression spelling as a keyboard-operable control with an accessible name and current-state indication, persist it in the existing versioned state envelope, and keep it usable offline at 320 CSS pixels and 200% zoom. | US-002, US-006, US-007 | Keyboard, Axe, persistence, and responsive e2e |
 
 ### Scales and positions
 
@@ -299,6 +302,7 @@ make otherwise unbounded requests testable.
 | EC-032 | The native share sheet is dismissed or rejects with `AbortError` | Announce cancellation without an error treatment and preserve Copy link. |
 | EC-033 | Share rejects with permission, validation, in-progress, target, or transport failure | Announce actionable recovery text, preserve the selected deep link, and do not claim sharing completed. |
 | EC-034 | The user activates Share again while a previous share operation is pending | Disable the duplicate action and make one active share request at a time. |
+| EC-035 | The progression spelling preference changes with chords or a selected voicing present | Reproject visible root and chord labels only; retain the exact progression records, selected voicing IDs, qualities, and order. |
 
 ## Failure and privacy policy
 

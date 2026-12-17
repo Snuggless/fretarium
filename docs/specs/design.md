@@ -345,6 +345,17 @@ extended chords, without admitting incomplete core identities. The interval
 catalog is small authored theory data; generated fingering coordinates are not
 stored or copied.
 
+The progression builder's spelling control edits the existing global
+`AppSettings.accidentalPreference`. It does not create progression-specific
+state or mutate `ProgressionChord` records. Root options, chord labels, and
+displayed voicing root notes are projected from the stored pitch class and the
+active preference. A key-required accidental spelling is retained when it
+matches the active preference, so E-sharp and B-sharp remain available in
+sharp-key contexts; otherwise the pitch is projected through the selected
+sharp/flat mapping. This keeps existing preferred spellings in persisted data
+while allowing display-only switching without changing pitch, quality, voicing
+selection, or order.
+
 ### Scale and key types
 
 ```ts
@@ -758,6 +769,11 @@ interface StateRepository {
 Writes are synchronous `localStorage` operations with explicit errors. A
 failure replaces the "saved" indicator and retains the in-memory change. The
 trainer records an attempt atomically to avoid score divergence.
+
+The progression spelling control uses the same reducer action as the global
+Settings control. Because `accidentalPreference` is already part of the v1
+validated settings schema and saved progression snapshots, no new storage key,
+schema version, or migration is required.
 
 ### Hydration and theme
 

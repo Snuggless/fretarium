@@ -12,7 +12,7 @@ import type {
 } from "@/lib/theory";
 import type { AppSettings } from "@/lib/state/types";
 
-import { formatPitchLabel } from "./labels";
+import { formatPitchLabel, spellChordRoot } from "./labels";
 
 export interface VoicingDiagram {
   readonly notes: readonly FretboardNote[];
@@ -64,8 +64,8 @@ export function createVoicingDiagram(
         fret: action.physicalFret,
         pitchClass: note.value.pitchClass,
         spelling:
-          chord.preferredSpelling && interval === 0
-            ? chord.preferredSpelling
+          interval === 0
+            ? spellChordRoot(chord, settings.accidentalPreference)
             : note.value.spelling,
         interval,
         scaleDegree: intervalIndex + 1,
