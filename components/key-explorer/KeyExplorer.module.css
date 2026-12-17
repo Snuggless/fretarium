@@ -179,13 +179,13 @@
 }
 
 .ringButton[data-selected] {
-  border: 3px double var(--action-fg);
-  background: var(--action-bg);
+  border: 3px double #21160d;
+  background: var(--amber-bright);
   box-shadow:
     0 0 0 3px var(--wood-deep),
     0 5px 0 color-mix(in srgb, var(--wood-deep) 86%, #000),
     0 10px 16px rgba(10, 7, 4, 0.26);
-  color: var(--action-fg);
+  color: #21160d;
 }
 
 .ringButton:focus {
@@ -225,17 +225,17 @@
 }
 
 .ringNote[data-selected] {
-  color: var(--action-fg);
+  color: #21160d;
   font-weight: 900;
 }
 
 .ringMode[data-selected] {
-  color: var(--action-fg);
+  color: #21160d;
   font-weight: 900;
 }
 
 .ringRelative[data-selected] {
-  color: var(--action-fg);
+  color: #21160d;
 }
 
 .ringRelative[data-selected] {
