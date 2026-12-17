@@ -46,6 +46,9 @@
 }
 
 .circlePanel {
+  --ring-foreground: #f2e7d2;
+  --ring-foreground-muted: #cbbda5;
+
   position: relative;
   display: flex;
   min-width: 0;
@@ -60,7 +63,7 @@
       transparent 20px 39px
     ),
     linear-gradient(135deg, color-mix(in srgb, var(--wood) 96%, #000), var(--wood));
-  color: var(--paper);
+  color: var(--ring-foreground);
 }
 
 .ringInstructions {
@@ -176,27 +179,38 @@
 }
 
 .ringButton[data-selected] {
-  border: 3px double var(--paper);
-  background: var(--amber-bright);
+  border: 3px double var(--action-fg);
+  background: var(--action-bg);
   box-shadow:
     0 0 0 3px var(--wood-deep),
     0 5px 0 color-mix(in srgb, var(--wood-deep) 86%, #000),
     0 10px 16px rgba(10, 7, 4, 0.26);
-  color: #21160d;
+  color: var(--action-fg);
+}
+
+.ringButton:focus {
+  z-index: 2;
+  outline: 3px solid var(--focus);
+  outline-offset: 5px;
 }
 
 .ringNote {
   display: block;
+  color: var(--ink);
   font-size: 1rem;
-  font-weight: 900;
+  font-weight: 850;
   letter-spacing: -0.03em;
   line-height: 1;
+  white-space: nowrap;
 }
 
 .ringMode {
+  display: block;
   margin-left: 2px;
+  color: var(--ink);
   font-size: 0.61rem;
-  font-weight: 900;
+  font-weight: 850;
+  line-height: 1;
   text-transform: uppercase;
 }
 
@@ -207,10 +221,25 @@
   font-size: 0.52rem;
   font-weight: 750;
   line-height: 1.05;
+  white-space: nowrap;
 }
 
-.ringButton[data-selected] .ringRelative {
-  color: #4c2a0d;
+.ringNote[data-selected] {
+  color: var(--action-fg);
+  font-weight: 900;
+}
+
+.ringMode[data-selected] {
+  color: var(--action-fg);
+  font-weight: 900;
+}
+
+.ringRelative[data-selected] {
+  color: var(--action-fg);
+}
+
+.ringRelative[data-selected] {
+  font-weight: 850;
 }
 
 .selectionDial {
@@ -231,7 +260,7 @@
   box-shadow:
     inset 0 0 0 5px rgba(255, 255, 255, 0.025),
     0 5px 10px rgba(8, 5, 3, 0.24);
-  color: var(--paper);
+  color: var(--ring-foreground);
   pointer-events: none;
 }
 
@@ -250,7 +279,7 @@
 }
 
 .selectionDial small {
-  color: var(--paper-deep);
+  color: var(--ring-foreground-muted);
   font-size: 0.66rem;
   font-weight: 750;
 }
@@ -258,7 +287,7 @@
 .spellingNote {
   max-width: 64ch;
   margin: 22px auto 0;
-  color: color-mix(in srgb, var(--paper) 80%, var(--paper-deep));
+  color: var(--ring-foreground-muted);
   font-size: 0.72rem;
   line-height: 1.5;
   text-align: center;
@@ -540,6 +569,11 @@
 
   .ringRelative {
     display: none;
+  }
+
+  .ringRelative[data-selected] {
+    display: block;
+    font-size: 0.52rem;
   }
 
   .selectionDial strong {

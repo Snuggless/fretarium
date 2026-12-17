@@ -55,6 +55,29 @@ describe("KeyExplorer", () => {
 
           expect(radio).toHaveAttribute("aria-checked", "true");
           expect(
+            screen
+              .getAllByRole("radio")
+              .filter((candidate) => candidate.hasAttribute("data-selected")),
+          ).toEqual([radio]);
+          expect(
+            screen
+              .getAllByRole("radio")
+              .filter((candidate) => candidate.getAttribute("tabindex") === "0"),
+          ).toEqual([radio]);
+          expect(
+            within(radio).getByText(formatNoteName(key.tonicSpelling)),
+          ).toBeVisible();
+          expect(within(radio).getByText(mode === "major" ? "M" : "m")).toBeVisible();
+          expect(
+            within(radio).getByText(
+              `${
+                mode === "major"
+                  ? KEY_STRINGS.selection.relativeMinor.slice(0, 3)
+                  : KEY_STRINGS.selection.relativeMajor.slice(0, 3)
+              } ${formatNoteName(key.relativeSpelling)}`,
+            ),
+          ).toBeVisible();
+          expect(
             screen.getByRole("heading", { level: 2, name: formatKeyName(key) }),
           ).toBeInTheDocument();
           expect(screen.getByText(formatKeySignature(key.signature))).toBeVisible();

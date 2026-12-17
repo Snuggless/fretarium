@@ -1,7 +1,26 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
-async function openCircle(page: Page) {
+import { cloneState } from "@/lib/state/defaults";
+import { KEY_STRINGS } from "@/lib/strings/keys";
+
+interface CircleSettings {
+  readonly accidentalPreference: "flat" | "sharp";
+  readonly theme: "dark" | "light";
+}
+
+type Rgb = readonly [number, number, number];
+
+async function openCircle(page: Page, settings?: CircleSettings) {
+  if (settings) {
+    const state = cloneState();
+    state.settings.accidentalPreference = settings.accidentalPreference;
+    state.settings.theme = settings.theme;
+    await page.addInitScript((serialized) => {
+      window.localStorage.setItem("fretarium:state", serialized);
+    }, JSON.stringify(state));
+  }
+
   await page.goto("./circle/");
   await expect(
     page.getByRole("heading", { level: 1, name: "Circle of fifths" }),
@@ -25,7 +44,90 @@ async function followAndVerify(page: Page, link: Locator, expectedPath: RegExp) 
   return destination;
 }
 
+function parseRgb(value: string): Rgb {
+  const channels = value
+    .match(/[\d.]+/gu)
+    ?.slice(0, 3)
+    .map(Number);
+  if (!channels || channels.length !== 3 || channels.some(Number.isNaN)) {
+    throw new Error(`Could not parse computed RGB color: ${value}`);
+  }
+  return [channels[0] ?? 0, channels[1] ?? 0, channels[2] ?? 0];
+}
+
+function relativeLuminance([red, green, blue]: Rgb): number {
+  const linear = [red, green, blue].map((channel) => {
+    const normalized = channel / 255;
+    return normalized <= 0.04045
+      ? normalized / 12.92
+      : ((normalized + 0.055) / 1.055) ** 2.4;
+  });
+  return (
+    (linear[0] ?? 0) * 0.2126 + (linear[1] ?? 0) * 0.7152 + (linear[2] ?? 0) * 0.0722
+  );
+}
+
+function contrastRatio(first: string, second: string): number {
+  const firstLuminance = relativeLuminance(parseRgb(first));
+  const secondLuminance = relativeLuminance(parseRgb(second));
+  const lighter = Math.max(firstLuminance, secondLuminance);
+  const darker = Math.min(firstLuminance, secondLuminance);
+  return (lighter + 0.05) / (darker + 0.05);
+}
+
+async function expectReadableSelectedLabels(selected: Locator) {
+  const labels = selected.locator(":scope > span");
+  await expect(labels).toHaveCount(3);
+  await expectReadableLabels(labels, selected);
+}
+
+async function expectReadableSelectedDial(page: Page) {
+  const dial = page.getByText(KEY_STRINGS.ring.selected, { exact: true }).locator("..");
+  const labels = dial.locator(":scope > span, :scope > strong, :scope > small");
+  await expect(labels).toHaveCount(3);
+  await expectReadableLabels(labels, dial);
+}
+
+async function expectReadableLabels(labels: Locator, background: Locator) {
+  const backgroundColor = await background.evaluate(
+    (element) => getComputedStyle(element).backgroundColor,
+  );
+  const metrics = await labels.evaluateAll((elements) =>
+    elements.map((element) => {
+      const label = element as HTMLElement;
+      const computed = getComputedStyle(label);
+      const textFillColor = computed.getPropertyValue("-webkit-text-fill-color");
+      return {
+        clientWidth: label.clientWidth,
+        color:
+          textFillColor && textFillColor.toLowerCase() !== "currentcolor"
+            ? textFillColor
+            : computed.color,
+        display: computed.display,
+        scrollWidth: label.scrollWidth,
+        text: label.textContent?.trim() ?? "",
+      };
+    }),
+  );
+
+  for (const metric of metrics) {
+    const description = `Selected label "${metric.text}" (${metric.color} on ${backgroundColor})`;
+    expect(metric.display, description).not.toBe("none");
+    expect(metric.scrollWidth, description).toBeLessThanOrEqual(metric.clientWidth);
+    expect(
+      contrastRatio(metric.color, backgroundColor),
+      description,
+    ).toBeGreaterThanOrEqual(4.5);
+  }
+}
+
 test("navigates the complete key ring with the keyboard", async ({ page }) => {
+  const consoleErrors: string[] = [];
+  page.on("console", (message) => {
+    if (message.type() === "error") {
+      consoleErrors.push(message.text());
+    }
+  });
   await openCircle(page);
 
   const radios = page.getByRole("radio");
@@ -71,7 +173,88 @@ test("navigates the complete key ring with the keyboard", async ({ page }) => {
 
   const accessibility = await new AxeBuilder({ page }).include("main").analyze();
   expect(accessibility.violations).toEqual([]);
+  expect(
+    consoleErrors.filter((error) => /hydrated|hydration|didn't match/iu.test(error)),
+  ).toEqual([]);
 });
+
+for (const selectedCase of [
+  {
+    accidentalPreference: "sharp",
+    keyLabel: "C# major; relative minor A#",
+    theme: "light",
+  },
+  {
+    accidentalPreference: "flat",
+    keyLabel: "Db major; relative minor Bb",
+    theme: "dark",
+  },
+] as const) {
+  test(`keeps the selected ${selectedCase.keyLabel} readable in ${selectedCase.theme} mode`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 900 });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await openCircle(page, selectedCase);
+
+    const selected = page.getByRole("radio", { name: selectedCase.keyLabel });
+    await selected.click();
+    await expect(selected).toHaveAttribute("aria-checked", "true");
+    await expect(selected).toHaveAttribute("data-selected", "true");
+    await expect(selected).toHaveAttribute("tabindex", "0");
+    await expect(selected).toBeVisible();
+    await expectReadableSelectedLabels(selected);
+    await expectReadableSelectedDial(page);
+
+    await selected.press("ArrowRight");
+    const nextSelection = page.getByRole("radio", { checked: true });
+    await expect(nextSelection).toBeFocused();
+    await page.keyboard.press("ArrowLeft");
+    await expect(selected).toBeFocused();
+
+    const focus = await selected.evaluate((element) => {
+      const style = getComputedStyle(element);
+      return {
+        backgroundColor: style.backgroundColor,
+        outlineColor: style.outlineColor,
+        outlineOffset: Number.parseFloat(style.outlineOffset),
+        outlineStyle: style.outlineStyle,
+        outlineWidth: Number.parseFloat(style.outlineWidth),
+        transitionDuration: Number.parseFloat(style.transitionDuration),
+      };
+    });
+    expect(focus.outlineStyle).not.toBe("none");
+    expect(focus.outlineWidth).toBeGreaterThanOrEqual(3);
+    expect(focus.outlineOffset).toBeGreaterThanOrEqual(4);
+    expect(focus.outlineColor).not.toBe(focus.backgroundColor);
+    expect(focus.transitionDuration).toBeLessThanOrEqual(0.00001);
+
+    const bounds = await selected.boundingBox();
+    expect(bounds).not.toBeNull();
+    expect(bounds?.width).toBeGreaterThanOrEqual(44);
+    expect(bounds?.height).toBeGreaterThanOrEqual(44);
+
+    const narrowLayout = await page.evaluate(() => ({
+      scrollWidth: document.documentElement.scrollWidth,
+      viewportWidth: window.innerWidth,
+    }));
+    expect(narrowLayout.scrollWidth).toBeLessThanOrEqual(narrowLayout.viewportWidth);
+
+    const accessibility = await new AxeBuilder({ page }).include("main").analyze();
+    expect(accessibility.violations).toEqual([]);
+
+    await page.setViewportSize({ width: 640, height: 900 });
+    await page.evaluate(() => {
+      document.documentElement.style.zoom = "2";
+    });
+    const zoomedLayout = await page.evaluate(() => ({
+      scrollWidth: document.documentElement.scrollWidth,
+      viewportWidth: document.documentElement.clientWidth,
+    }));
+    expect(zoomedLayout.scrollWidth).toBeLessThanOrEqual(zoomedLayout.viewportWidth);
+    await expect(selected).toBeVisible();
+  });
+}
 
 test("links the selected key to every progression template and its scale", async ({
   page,

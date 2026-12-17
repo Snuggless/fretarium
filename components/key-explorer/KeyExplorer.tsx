@@ -56,8 +56,8 @@ function selectionId(position: number, mode: KeyMode): string {
 function ringPosition(position: number, count: number, radius: number): CSSProperties {
   const angle = (position / count) * Math.PI * 2 - Math.PI / 2;
   return {
-    left: `${50 + Math.cos(angle) * radius}%`,
-    top: `${50 + Math.sin(angle) * radius}%`,
+    left: `${(50 + Math.cos(angle) * radius).toFixed(3)}%`,
+    top: `${(50 + Math.sin(angle) * radius).toFixed(3)}%`,
   };
 }
 
@@ -204,9 +204,25 @@ export function KeyExplorerView({ accidentalPreference }: KeyExplorerViewProps) 
         tabIndex={isSelected ? 0 : -1}
         type="button"
       >
-        <span className={styles.ringNote}>{modelName}</span>
-        <span className={styles.ringMode}>{mode === "major" ? "M" : "m"}</span>
-        <span className={styles.ringRelative}>
+        <span
+          className={styles.ringNote}
+          data-selected={isSelected || undefined}
+          key={`note-${isSelected}`}
+        >
+          {modelName}
+        </span>
+        <span
+          className={styles.ringMode}
+          data-selected={isSelected || undefined}
+          key={`mode-${isSelected}`}
+        >
+          {mode === "major" ? "M" : "m"}
+        </span>
+        <span
+          className={styles.ringRelative}
+          data-selected={isSelected || undefined}
+          key={`relative-${isSelected}`}
+        >
           {relativeLabel.slice(0, 3)} {relativeNote}
         </span>
       </button>
