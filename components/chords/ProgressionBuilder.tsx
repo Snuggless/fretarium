@@ -3,6 +3,7 @@
 import {
   CHORD_QUALITIES,
   PROGRESSION_TEMPLATES,
+  type AccidentalPreference,
   type ChordQualityId,
   type KeyAnalysis,
   type KeyMode,
@@ -30,7 +31,7 @@ interface ProgressionBuilderProps {
   readonly keyMode: KeyMode;
   readonly keyAnalysis: KeyAnalysis;
   readonly templateId: string;
-  readonly accidentalPreference: "sharp" | "flat";
+  readonly accidentalPreference: AccidentalPreference;
   readonly saved: boolean;
   readonly onNameChange: (name: string) => void;
   readonly onRootChange: (root: PitchClass) => void;
@@ -38,6 +39,7 @@ interface ProgressionBuilderProps {
   readonly onKeyRootChange: (root: PitchClass) => void;
   readonly onKeyModeChange: (mode: KeyMode) => void;
   readonly onTemplateChange: (templateId: string) => void;
+  readonly onAccidentalPreferenceChange: (preference: AccidentalPreference) => void;
   readonly onAdd: () => void;
   readonly onReplace: () => void;
   readonly onSelect: (chordId: string) => void;
@@ -66,6 +68,7 @@ export function ProgressionBuilder({
   onKeyRootChange,
   onKeyModeChange,
   onTemplateChange,
+  onAccidentalPreferenceChange,
   onAdd,
   onReplace,
   onSelect,
@@ -118,6 +121,23 @@ export function ProgressionBuilder({
             ))}
           </select>
         </label>
+        <fieldset className={styles.spellingControl}>
+          <legend>{CHORD_STRINGS.editor.spelling}</legend>
+          <div className={styles.spellingOptions}>
+            {(["sharp", "flat"] as const).map((preference) => (
+              <label className={styles.spellingOption} key={preference}>
+                <input
+                  type="radio"
+                  name="progression-note-spelling"
+                  value={preference}
+                  checked={accidentalPreference === preference}
+                  onChange={() => onAccidentalPreferenceChange(preference)}
+                />
+                <span>{CHORD_STRINGS.editor.spellingOptions[preference]}</span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
         <div className={styles.controlActions}>
           <button className="button button-primary" type="button" onClick={onAdd}>
             {CHORD_STRINGS.editor.add}

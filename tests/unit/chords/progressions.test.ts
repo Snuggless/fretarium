@@ -218,6 +218,48 @@ describe("template and voicing presentation helpers", () => {
       "C Dominant seventh",
     );
   });
+
+  it.each([
+    [0, "C Major", "C Major"],
+    [1, "C♯ Major", "D♭ Major"],
+    [2, "D Major", "D Major"],
+    [3, "D♯ Major", "E♭ Major"],
+    [4, "E Major", "E Major"],
+    [5, "F Major", "F Major"],
+    [6, "F♯ Major", "G♭ Major"],
+    [7, "G Major", "G Major"],
+    [8, "G♯ Major", "A♭ Major"],
+    [9, "A Major", "A Major"],
+    [10, "A♯ Major", "B♭ Major"],
+    [11, "B Major", "B Major"],
+  ] as const)(
+    "formats pitch class %s from the live accidental preference",
+    (root, sharp, flat) => {
+      const chord = {
+        id: `major-${root}`,
+        root,
+        quality: "maj" as const,
+      };
+
+      expect(formatChordLabel(chord, "sharp", CHORD_STRINGS.qualities)).toBe(sharp);
+      expect(formatChordLabel(chord, "flat", CHORD_STRINGS.qualities)).toBe(flat);
+    },
+  );
+
+  it("retains a preferred spelling only for its matching preference", () => {
+    const chord = {
+      id: "key-required-e-sharp",
+      root: 5 as const,
+      quality: "maj" as const,
+      preferredSpelling: {
+        letter: "E" as const,
+        accidental: "sharp" as const,
+      },
+    };
+
+    expect(formatChordLabel(chord, "sharp", CHORD_STRINGS.qualities)).toBe("E♯ Major");
+    expect(formatChordLabel(chord, "flat", CHORD_STRINGS.qualities)).toBe("F Major");
+  });
 });
 
 describe("progression launch queries", () => {

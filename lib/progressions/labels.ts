@@ -22,12 +22,21 @@ export function formatPitchLabel(
   return formatNoteLabel(spellPitchClass(pitchClass, preference));
 }
 
+export function spellChordRoot(
+  chord: Pick<ChordSpec, "root" | "preferredSpelling">,
+  preference: AccidentalPreference,
+): Note {
+  return chord.preferredSpelling?.accidental === preference
+    ? chord.preferredSpelling
+    : spellPitchClass(chord.root, preference);
+}
+
 export function formatChordLabel(
   chord: Pick<ChordSpec, "root" | "quality" | "preferredSpelling">,
   preference: AccidentalPreference,
   qualityLabels: Readonly<Record<string, string>>,
 ): string {
-  const spelling = chord.preferredSpelling ?? spellPitchClass(chord.root, preference);
+  const spelling = spellChordRoot(chord, preference);
   const quality = qualityLabels[chord.quality] ?? chord.quality;
   return `${formatNoteLabel(spelling)} ${quality}`;
 }
