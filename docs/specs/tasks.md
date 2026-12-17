@@ -355,10 +355,10 @@ chord/progression and scale workflows.
 
 ### T-020A - Refining selected-key readability
 
-- **Description:** Use theme-aware semantic colors and a non-colour selection
-  edge for the selected circle node; preserve legible note, mode, and relative
-  labels, independent keyboard focus, accidental spelling, 44px targets, and
-  page containment at narrow widths and 200% zoom.
+- **Description:** Use a bright amber surface, fixed dark ink, and a non-colour
+  selection edge for the selected circle node; preserve legible note, mode, and
+  relative labels, independent keyboard focus, accidental spelling, 44px
+  targets, and page containment at narrow widths and 200% zoom.
 - **Expected outcome:** The selected key is readable at a glance in light and
   dark themes without changing ring theory, selection semantics, routes, or
   offline behavior.
