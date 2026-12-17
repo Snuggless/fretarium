@@ -829,6 +829,53 @@ untrusted values into HTML.
 The circle route passes the selected key to progression and scale links. Stored
 progressions are not encoded in URLs.
 
+### Native sharing for scale deep links
+
+The existing scale share panel remains the user-owned share surface; ordinary
+key-explorer navigation links do not become share actions. A small client-side
+Web Share adapter owns capability detection and promise-result classification,
+while the scale feature continues to own payload content and presentation.
+
+The payload contains only localized title text, concise descriptive text, and
+the absolute URL returned by the validated scale URL builder. It does not
+serialize the persisted settings envelope, tuning catalogue, saved
+progressions, or any other browser-local product data. The scale panel uses
+`canShare` when the browser exposes it; an absent method, a false result, or a
+thrown capability check produces no Share action. Copy link remains available.
+
+```mermaid
+sequenceDiagram
+  participant U as User
+  participant S as Scale share panel
+  participant W as Web Share adapter
+  participant O as Operating system
+  U->>S: Activate Share
+  S->>W: Share localized title, text, validated URL
+  W->>O: navigator.share(payload)
+  alt Share resolves
+    O-->>W: Resolved
+    W-->>S: shared
+  else User cancels
+    O-->>W: AbortError
+    W-->>S: cancelled
+  else Real failure
+    O-->>W: Other rejection
+    W-->>S: failed
+  end
+  S-->>U: Accessible result and retained Copy link
+```
+
+Cancellation is distinct from failure. A pending operation prevents duplicate
+Share activations, completion is announced only after resolution, and other
+rejections produce visible guidance without hiding the copy fallback. The
+adapter is called directly from the user-activated event before any awaited
+work so transient activation is not consumed.
+
+No runtime service, application-specific URL, target-selection claim, file
+payload, preview backend, or external request is introduced. The operating
+system chooses the installed targets, and the static/secure-context/PWA
+delivery model is unchanged.
+
 ## PWA and offline update design
 
 ### Manifest

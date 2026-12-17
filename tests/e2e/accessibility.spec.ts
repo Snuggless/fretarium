@@ -40,6 +40,16 @@ for (const theme of ["light", "dark"] as const) {
       page,
       baseURL,
     }) => {
+      await page.addInitScript(() => {
+        Object.defineProperty(navigator, "canShare", {
+          configurable: true,
+          value: () => true,
+        });
+        Object.defineProperty(navigator, "share", {
+          configurable: true,
+          value: async () => undefined,
+        });
+      });
       await page.goto(
         new URL(
           "./scales/?v=2&scale=major&root=F%23&view=position&system=caged&position=C",
@@ -65,6 +75,13 @@ for (const theme of ["light", "dark"] as const) {
         .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
         .analyze();
       expect(repeatedCagedResults.violations).toEqual([]);
+
+      await page.getByRole("button", { name: "Share" }).click();
+      await expect(page.locator("#scale-share-status")).toHaveText("Scale shared.");
+      const shareResults = await new AxeBuilder({ page })
+        .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+        .analyze();
+      expect(shareResults.violations).toEqual([]);
     });
   });
 }

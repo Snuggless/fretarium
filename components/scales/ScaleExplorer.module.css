@@ -572,6 +572,19 @@
   font-size: 0.72rem;
 }
 
+.shareActions {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.shareActions button {
+  min-width: 44px;
+  overflow-wrap: anywhere;
+}
+
 .shareRow button,
 .empty button {
   min-height: 44px;
@@ -584,7 +597,7 @@
   font-weight: 850;
 }
 
-.copyStatus {
+.shareStatus {
   min-height: 1.2em;
   grid-column: 2;
   color: var(--ink-muted);
@@ -623,7 +636,8 @@
 .shareRow button:hover,
 .empty button:hover,
 .positionRail button[aria-pressed="true"]:hover {
-  background: var(--amber-bright);
+  background: #6d3100;
+  color: #fff5e6;
 }
 
 .field select:disabled,
@@ -682,7 +696,7 @@
     grid-template-columns: 1fr;
   }
 
-  .copyStatus {
+  .shareStatus {
     grid-column: 1;
   }
 }
@@ -776,6 +790,15 @@
 
   .shareRow {
     grid-template-columns: 1fr;
+  }
+
+  .shareActions {
+    justify-content: stretch;
+  }
+
+  .shareActions button {
+    min-width: 0;
+    flex: 1 1 112px;
   }
 
   .warning {

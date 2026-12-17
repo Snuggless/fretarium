@@ -534,6 +534,32 @@ root and explicit `/fretarium` static exports without adding runtime services.
   Bing Webmaster Tools, submit the sitemap, inspect canonical URLs, and
   confirm production redirects.
 
+## Phase 14 - Native deep-link sharing
+
+**Phase acceptance.** Supported devices can invoke a native share sheet for a
+validated scale URL; unsupported and failure paths retain an accessible Copy
+link fallback without expanding the privacy or runtime-network boundary.
+
+### T-032 - Sharing scale deep links through native share sheets
+
+- **Description:** Add a reusable browser capability/result adapter, expose a
+  capability-gated Share action beside Copy link in the scale share panel, use
+  centralized localized payload/status strings, and preserve responsive focus
+  and 44-pixel target behavior.
+- **Expected outcome:** A supported browser opens the operating system's share
+  interface with only the validated scale view URL and localized text.
+  Unsupported, cancelled, and failed operations retain Copy link and report the
+  correct accessible state.
+- **Dependencies:** T-004, T-019, T-025, T-027.
+- **Requirement IDs:** SHR-001 through SHR-007.
+- **Verification:** Adapter unit matrix, component exact-payload and status
+  fixtures, Playwright supported/unsupported/cancellation/failure/copy matrix,
+  320-pixel and 200%-zoom checks, Pages base-path validation, network audit, and
+  physical iOS/Android smoke evidence when devices are available.
+- **Risk:** **Medium - Native platform behavior.** Automated browser stubs
+  prove request construction and result handling; physical-device verification
+  remains required for the operating system presentation itself.
+
 ## Cross-phase risk gates
 
 | Gate | Owner evidence | Blocks |
@@ -561,6 +587,7 @@ root and explicit `/fretarium` static exports without adding runtime services.
 | SCA-001, SCA-004 through SCA-007, SCA-009, SCA-012 through SCA-015, SCA-017 through SCA-020, SCA-022 | T-009, T-018 |
 | SCA-002, SCA-003, SCA-008, SCA-016 | T-018 |
 | SCA-010 through SCA-011, SCA-021 | T-019 |
+| SHR-001 through SHR-007 | T-032 |
 | FRT-001 through FRT-006 | T-011 |
 | KEY-001 through KEY-005 | T-010, T-020 |
 | DAT-001 through DAT-005 | T-012, T-013 |
@@ -631,3 +658,4 @@ into signoff.
 | T-029 | Complete — privacy, licence, dependency, and network audit evidence |
 | T-030 | Complete on publish — version, main fast-forward, immutable tag, release, and deployed/offline smoke |
 | T-031 | Complete — canonical page metadata, static crawler files, structured data, and export assertions |
+| T-032 | Complete — capability-gated native scale sharing, accessible statuses, and copy fallback |

@@ -169,6 +169,18 @@ make otherwise unbounded requests testable.
 | SCA-021 | WHEN a new position link is serialized, THE SYSTEM SHALL include an explicit version, system, and pattern; WHEN a removed seven-note legacy or transitional link is parsed, THE SYSTEM SHALL migrate it visibly and SHALL NOT execute removed geometry. | US-003 | Deep-link migration matrix |
 | SCA-022 | WHEN a seven-note major scale or mode uses the default CAGED system, THE SYSTEM SHALL select each documented hand position as an authored per-string pattern, including F-sharp major shapes at physical starts 1, 4, 6, 8, and 10. | US-003 | F-sharp major per-string golden fixture |
 
+### Native deep-link sharing (post-v1)
+
+| ID | EARS requirement | Traces to | Verification |
+|---|---|---|---|
+| SHR-001 | WHEN the Web Share API supports the proposed payload, THE SYSTEM SHALL expose a Share action beside the scale deep link's Copy link action. | US-003, US-006 | Component and browser capability matrix |
+| SHR-002 | WHEN a user activates Share, THE SYSTEM SHALL invoke the browser share operation with a localized title, concise description, and the current absolute validation-safe scale URL. | US-003, US-006 | Exact-payload unit test and Playwright stub |
+| SHR-003 | THE SYSTEM SHALL limit the share payload to route state represented by the validated deep link and SHALL NOT include the persisted state envelope, tuning catalogue, saved progressions, or other local-only data. | US-007 | Source and payload review |
+| SHR-004 | IF `navigator.share` is unavailable or `navigator.canShare` rejects the proposed payload, THEN THE SYSTEM SHALL hide the Share action and preserve a functional Copy link fallback. | US-006 | Unsupported-capability e2e |
+| SHR-005 | WHEN the share operation rejects with cancellation, THE SYSTEM SHALL treat it as a non-error; IF it rejects for another reason, THEN THE SYSTEM SHALL show actionable recovery text and preserve Copy link. | US-006, US-007 | Cancellation and failure fixtures |
+| SHR-006 | THE SYSTEM SHALL announce pending, completed, cancelled, and failed share states accessibly and SHALL NOT report completion until the share promise resolves. | US-006 | Component and Axe checks |
+| SHR-007 | THE SYSTEM SHALL preserve static export, Pages base paths, secure-context behavior, offline use, same-origin operation, and the privacy boundary without external sharing services or runtime requests. | US-006, US-007 | Static export, base-path, offline, and network audit |
+
 ### Note trainer
 
 | ID | EARS requirement | Traces to | Verification |
@@ -283,6 +295,10 @@ make otherwise unbounded requests testable.
 | EC-028 | CAGED is requested in Drop D, DADGAD, or a representative custom tuning | Report that the shape system is unsupported for that tuning and retain access to supported systems. |
 | EC-029 | A saved or shared seven-note link contains `position` without a current pattern-system marker, or names `degree-per-position` | Reset the pattern to CAGED C, show a removal notice, and serialize any newly copied link explicitly. |
 | EC-030 | A selected circle key includes an accidental at 320 CSS pixels or 200% zoom | Keep the note and selected relative-key label readable without clipping, preserve the 44px target, and avoid page-level horizontal overflow. |
+| EC-031 | Web Share is absent, or `canShare` returns false or throws for the scale payload | Do not render Share; keep the selectable URL and Copy link available. |
+| EC-032 | The native share sheet is dismissed or rejects with `AbortError` | Announce cancellation without an error treatment and preserve Copy link. |
+| EC-033 | Share rejects with permission, validation, in-progress, target, or transport failure | Announce actionable recovery text, preserve the selected deep link, and do not claim sharing completed. |
+| EC-034 | The user activates Share again while a previous share operation is pending | Disable the duplicate action and make one active share request at a time. |
 
 ## Failure and privacy policy
 

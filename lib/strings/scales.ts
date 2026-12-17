@@ -91,7 +91,12 @@ export const SCALE_STRINGS = {
     description:
       "The link stores this route state only. It does not contain or replace your instrument settings.",
     label: "Client-readable scale link",
+    share: "Share",
     copy: "Copy link",
+    pending: "Sharing scale…",
+    shared: "Scale shared.",
+    cancelled: "Scale sharing cancelled.",
+    failed: "The scale could not be shared. Use Copy link instead.",
     copied: "Scale link copied.",
     manual: "Select the link and copy it manually.",
   },
@@ -116,6 +121,8 @@ export const SCALE_STRINGS = {
   },
   format: {
     scaleTitle: (root: string, scale: string) => `${root} ${scale}`,
+    shareText: (root: string, scale: string) =>
+      `Explore ${root} ${scale} on the Fretarium guitar fretboard.`,
     position: (position: number | string) => `Position ${position}`,
     positionButton: (position: number | string) => `Position ${position}`,
     patternButton: (system: string, pattern: string) =>

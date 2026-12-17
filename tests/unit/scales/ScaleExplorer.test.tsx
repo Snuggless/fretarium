@@ -1,15 +1,37 @@
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { AppStateProvider } from "@/components/app/AppStateProvider";
 import { ScaleExplorer } from "@/components/scales/ScaleExplorer";
 import { cloneState } from "@/lib/state/defaults";
 import { DADGAD_TUNING } from "@/lib/theory";
 
+const navigatorProperties = ["share", "canShare", "clipboard"] as const;
+const originalNavigatorDescriptors = new Map(
+  navigatorProperties.map((property) => [
+    property,
+    Object.getOwnPropertyDescriptor(navigator, property),
+  ]),
+);
+
 beforeEach(() => {
   window.localStorage.clear();
   window.history.replaceState({}, "", "/scales/");
+  setNavigatorProperty("share", undefined);
+  setNavigatorProperty("canShare", undefined);
+});
+
+afterEach(() => {
+  for (const property of navigatorProperties) {
+    const descriptor = originalNavigatorDescriptors.get(property);
+    if (descriptor === undefined) {
+      Reflect.deleteProperty(navigator, property);
+    } else {
+      Object.defineProperty(navigator, property, descriptor);
+    }
+  }
+  vi.restoreAllMocks();
 });
 
 describe("ScaleExplorer", () => {
@@ -344,6 +366,127 @@ describe("ScaleExplorer", () => {
       Number(highString?.getAttribute("cy")),
     );
   });
+
+  it("keeps Share hidden when native sharing is absent", async () => {
+    renderWithState();
+    await waitFor(() => expect(screen.getByLabelText("Scale")).toBeEnabled());
+
+    expect(screen.queryByRole("button", { name: "Share" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Copy link" })).toBeEnabled();
+  });
+
+  it.each([
+    ["false", () => false],
+    [
+      "an exception",
+      () => {
+        throw new Error("Blocked");
+      },
+    ],
+  ])("keeps Share hidden when canShare returns %s", async (_label, canShare) => {
+    const support = vi.fn(canShare);
+    setNavigatorProperty("share", vi.fn().mockResolvedValue(undefined));
+    setNavigatorProperty("canShare", support);
+    renderWithState();
+
+    await waitFor(() => expect(support).toHaveBeenCalled());
+    expect(screen.queryByRole("button", { name: "Share" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Copy link" })).toBeEnabled();
+  });
+
+  it("shares the exact supported payload and announces success", async () => {
+    const user = userEvent.setup();
+    const share = vi.fn().mockResolvedValue(undefined);
+    const canShare = vi.fn().mockReturnValue(true);
+    setNavigatorProperty("share", share);
+    setNavigatorProperty("canShare", canShare);
+    renderWithState();
+
+    const shareButton = await screen.findByRole("button", { name: "Share" });
+    const shareUrl = (
+      screen.getByLabelText("Client-readable scale link") as HTMLInputElement
+    ).value;
+    const payload = canShare.mock.calls.at(-1)?.[0];
+    expect(payload).toEqual({
+      title: "A Minor pentatonic",
+      text: "Explore A Minor pentatonic on the Fretarium guitar fretboard.",
+      url: shareUrl,
+    });
+
+    await user.click(shareButton);
+
+    expect(share).toHaveBeenCalledWith(payload);
+    expect(await screen.findByRole("status")).toHaveTextContent("Scale shared.");
+  });
+
+  it.each([
+    ["cancelled", { name: "AbortError" }, "Scale sharing cancelled."],
+    [
+      "failed",
+      new Error("Denied"),
+      "The scale could not be shared. Use Copy link instead.",
+    ],
+  ])("announces a %s native share", async (_label, error: unknown, message: string) => {
+    const user = userEvent.setup();
+    setNavigatorProperty("share", vi.fn().mockRejectedValue(error));
+    setNavigatorProperty("canShare", vi.fn().mockReturnValue(true));
+    renderWithState();
+
+    await user.click(await screen.findByRole("button", { name: "Share" }));
+
+    expect(await screen.findByRole("status")).toHaveTextContent(message);
+    expect(screen.getByRole("button", { name: "Copy link" })).toBeEnabled();
+  });
+
+  it("disables Share while a native share is pending", async () => {
+    const user = userEvent.setup();
+    let resolveShare: (() => void) | undefined;
+    const share = vi.fn(
+      () =>
+        new Promise<void>((resolve) => {
+          resolveShare = resolve;
+        }),
+    );
+    setNavigatorProperty("share", share);
+    setNavigatorProperty("canShare", vi.fn().mockReturnValue(true));
+    renderWithState();
+    const shareButton = await screen.findByRole("button", { name: "Share" });
+
+    await user.click(shareButton);
+
+    expect(shareButton).toBeDisabled();
+    expect(screen.getByRole("status")).toHaveTextContent("Sharing scale…");
+    expect(screen.getByRole("button", { name: "Copy link" })).toBeEnabled();
+
+    resolveShare?.();
+    expect(await screen.findByRole("status")).toHaveTextContent("Scale shared.");
+    expect(shareButton).toBeEnabled();
+  });
+
+  it.each([
+    ["success", undefined, "Scale link copied."],
+    ["failure", new Error("Denied"), "Select the link and copy it manually."],
+  ])(
+    "preserves clipboard %s feedback",
+    async (_label, error: Error | undefined, message: string) => {
+      const user = userEvent.setup();
+      const writeText =
+        error === undefined
+          ? vi.fn().mockResolvedValue(undefined)
+          : vi.fn().mockRejectedValue(error);
+      setNavigatorProperty("clipboard", { writeText });
+      renderWithState();
+      await waitFor(() => expect(screen.getByLabelText("Scale")).toBeEnabled());
+      const shareUrl = (
+        screen.getByLabelText("Client-readable scale link") as HTMLInputElement
+      ).value;
+
+      await user.click(screen.getByRole("button", { name: "Copy link" }));
+
+      expect(writeText).toHaveBeenCalledWith(shareUrl);
+      expect(await screen.findByRole("status")).toHaveTextContent(message);
+    },
+  );
 });
 
 function renderWithState() {
@@ -352,4 +495,15 @@ function renderWithState() {
       <ScaleExplorer />
     </AppStateProvider>,
   );
+}
+
+function setNavigatorProperty(
+  property: (typeof navigatorProperties)[number],
+  value: unknown,
+) {
+  Object.defineProperty(navigator, property, {
+    configurable: true,
+    writable: true,
+    value,
+  });
 }
