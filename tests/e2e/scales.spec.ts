@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import type { Page } from "@playwright/test";
 
 import { cloneState } from "@/lib/state/defaults";
 import { DADGAD_TUNING } from "@/lib/theory";
@@ -87,6 +88,78 @@ test.describe("Scale Explorer", () => {
         .getByText(/String 1, fret 7, A.*root/iu),
     ).toBeVisible();
   });
+
+  test("shares an exact payload and keeps copy available", async ({
+    page,
+    baseURL,
+  }) => {
+    await stubScaleSharing(page, "shared", "success");
+    await page.goto(new URL("scales/", baseURL).toString());
+
+    const share = page.getByRole("button", { name: "Share" });
+    const copy = page.getByRole("button", { name: "Copy link" });
+    await expect(share).toBeVisible();
+    const shareUrl = await page.getByLabel("Client-readable scale link").inputValue();
+
+    await share.click();
+
+    await expect(page.locator("#scale-share-status")).toHaveText("Scale shared.");
+    const payload = await page.evaluate(
+      () =>
+        (
+          window as Window & {
+            __scaleSharePayload?: ShareData;
+          }
+        ).__scaleSharePayload,
+    );
+    expect(payload).toEqual({
+      title: "A Minor pentatonic",
+      text: "Explore A Minor pentatonic on the Fretarium guitar fretboard.",
+      url: shareUrl,
+    });
+
+    await copy.click();
+    await expect(page.locator("#scale-share-status")).toHaveText("Scale link copied.");
+    expect(
+      await page.evaluate(
+        () =>
+          (
+            window as Window & {
+              __copiedScaleLink?: string;
+            }
+          ).__copiedScaleLink,
+      ),
+    ).toBe(shareUrl);
+  });
+
+  test("hides unsupported native share and reports copy failure", async ({
+    page,
+    baseURL,
+  }) => {
+    await stubScaleSharing(page, "unsupported", "failure");
+    await page.goto(new URL("scales/", baseURL).toString());
+
+    await expect(page.getByRole("button", { name: "Share" })).toHaveCount(0);
+    await page.getByRole("button", { name: "Copy link" }).click();
+    await expect(page.locator("#scale-share-status")).toHaveText(
+      "Select the link and copy it manually.",
+    );
+  });
+
+  for (const scenario of [
+    ["cancelled", "Scale sharing cancelled."],
+    ["failed", "The scale could not be shared. Use Copy link instead."],
+  ] as const) {
+    test(`announces native share ${scenario[0]}`, async ({ page, baseURL }) => {
+      await stubScaleSharing(page, scenario[0], "success");
+      await page.goto(new URL("scales/", baseURL).toString());
+
+      await page.getByRole("button", { name: "Share" }).click();
+
+      await expect(page.locator("#scale-share-status")).toHaveText(scenario[1]);
+      await expect(page.getByRole("button", { name: "Copy link" })).toBeEnabled();
+    });
+  }
 
   test("falls back field by field and never renders invalid link content", async ({
     page,
@@ -200,6 +273,7 @@ test.describe("Scale Explorer", () => {
     page,
     baseURL,
   }) => {
+    await stubScaleSharing(page, "shared", "success");
     await page.setViewportSize({ width: 320, height: 800 });
     const url = new URL(
       "scales/?scale=minor-pentatonic&root=A&view=whole&position=1&label=note",
@@ -229,8 +303,75 @@ test.describe("Scale Explorer", () => {
     const selectBox = await page
       .getByRole("combobox", { name: "Scale", exact: true })
       .boundingBox();
-    const copyBox = await page.getByRole("button", { name: "Copy link" }).boundingBox();
+    const share = page.getByRole("button", { name: "Share" });
+    const copy = page.getByRole("button", { name: "Copy link" });
+    const shareBox = await share.boundingBox();
+    const copyBox = await copy.boundingBox();
     expect(selectBox?.height).toBeGreaterThanOrEqual(44);
+    expect(shareBox?.height).toBeGreaterThanOrEqual(44);
     expect(copyBox?.height).toBeGreaterThanOrEqual(44);
+
+    await share.focus();
+    await page.keyboard.press("Tab");
+    await expect(copy).toBeFocused();
+    const outlineWidth = await copy.evaluate(
+      (element) => getComputedStyle(element).outlineWidth,
+    );
+    expect(Number.parseFloat(outlineWidth)).toBeGreaterThanOrEqual(2);
+
+    await page.setViewportSize({ width: 640, height: 900 });
+    await page.evaluate(() => {
+      document.documentElement.style.zoom = "2";
+    });
+    const zoomedDimensions = await page.evaluate(() => ({
+      viewport: document.documentElement.clientWidth,
+      page: document.documentElement.scrollWidth,
+    }));
+    expect(zoomedDimensions.page).toBeLessThanOrEqual(zoomedDimensions.viewport);
+    await expect(share).toBeVisible();
+    await expect(copy).toBeVisible();
   });
 });
+
+async function stubScaleSharing(
+  page: Page,
+  shareOutcome: "shared" | "unsupported" | "cancelled" | "failed",
+  copyOutcome: "success" | "failure",
+) {
+  await page.addInitScript(
+    ({ shareOutcome: shareResult, copyOutcome: copyResult }) => {
+      const testWindow = window as Window & {
+        __scaleSharePayload?: ShareData;
+        __copiedScaleLink?: string;
+      };
+      Object.defineProperty(navigator, "canShare", {
+        configurable: true,
+        value: () => shareResult !== "unsupported",
+      });
+      Object.defineProperty(navigator, "share", {
+        configurable: true,
+        value: async (payload: ShareData) => {
+          testWindow.__scaleSharePayload = payload;
+          if (shareResult === "cancelled") {
+            throw new DOMException("Cancelled", "AbortError");
+          }
+          if (shareResult === "failed") {
+            throw new DOMException("Denied", "NotAllowedError");
+          }
+        },
+      });
+      Object.defineProperty(navigator, "clipboard", {
+        configurable: true,
+        value: {
+          writeText: async (text: string) => {
+            if (copyResult === "failure") {
+              throw new DOMException("Denied", "NotAllowedError");
+            }
+            testWindow.__copiedScaleLink = text;
+          },
+        },
+      });
+    },
+    { shareOutcome, copyOutcome },
+  );
+}

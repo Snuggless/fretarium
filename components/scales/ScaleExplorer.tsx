@@ -20,6 +20,11 @@ import {
   notesWithRootHighlight,
   type DisplayScaleNote,
 } from "@/lib/scales-view/model";
+import {
+  shareWebPayload,
+  supportsWebShare,
+  type WebSharePayload,
+} from "@/lib/sharing/web-share";
 import { SCALE_STRINGS } from "@/lib/strings/scales";
 import {
   formatNote,
@@ -48,7 +53,8 @@ export function ScaleExplorer() {
   );
   const [queryApplied, setQueryApplied] = useState(false);
   const [origin, setOrigin] = useState("");
-  const [copyStatus, setCopyStatus] = useState("");
+  const [sharingStatus, setSharingStatus] = useState("");
+  const [sharePending, setSharePending] = useState(false);
   const queryAppliedRef = useRef(false);
 
   useEffect(() => {
@@ -108,10 +114,17 @@ export function ScaleExplorer() {
   );
   const ready = hydrated && queryApplied;
   const sharePath = buildScaleSharePath(view, state.settings.accidentalPreference);
-  const shareValue =
-    origin === ""
-      ? sharePath
-      : buildScaleShareUrl(view, state.settings.accidentalPreference, origin);
+  const absoluteShareUrl = useMemo(() => {
+    if (origin === "") {
+      return "";
+    }
+    try {
+      return buildScaleShareUrl(view, state.settings.accidentalPreference, origin);
+    } catch {
+      return "";
+    }
+  }, [origin, state.settings.accidentalPreference, view]);
+  const shareValue = absoluteShareUrl === "" ? sharePath : absoluteShareUrl;
   const highlightedNotes =
     model.ok && ready ? notesWithRootHighlight(model.notes, view.highlightRoots) : [];
   const diagramLabel = model.ok
@@ -131,10 +144,34 @@ export function ScaleExplorer() {
         model.range.endFret,
       )
     : "";
+  const exactSupportedSharePayload = useMemo<WebSharePayload | null>(() => {
+    if (!ready || absoluteShareUrl === "") {
+      return null;
+    }
+    const definition =
+      SCALE_DEFINITIONS.find((item) => item.id === view.scaleId) ??
+      SCALE_DEFINITIONS[0];
+    const currentRootLabel = visibleRootToken(
+      view.rootPitchClass,
+      state.settings.accidentalPreference,
+    );
+    const payload = {
+      title: SCALE_STRINGS.format.scaleTitle(currentRootLabel, definition.name),
+      text: SCALE_STRINGS.format.shareText(currentRootLabel, definition.name),
+      url: absoluteShareUrl,
+    };
+    return supportsWebShare(payload) ? payload : null;
+  }, [
+    absoluteShareUrl,
+    ready,
+    state.settings.accidentalPreference,
+    view.rootPitchClass,
+    view.scaleId,
+  ]);
 
   const updateView = (change: Partial<ScaleViewState>) => {
     setView((current) => ({ ...current, ...change }));
-    setCopyStatus("");
+    setSharingStatus("");
   };
 
   const copyShareLink = async () => {
@@ -148,10 +185,31 @@ export function ScaleExplorer() {
         throw new Error("Clipboard unavailable");
       }
       await navigator.clipboard.writeText(url);
-      setCopyStatus(SCALE_STRINGS.sharing.copied);
+      setSharingStatus(SCALE_STRINGS.sharing.copied);
     } catch {
-      setCopyStatus(SCALE_STRINGS.sharing.manual);
+      setSharingStatus(SCALE_STRINGS.sharing.manual);
     }
+  };
+
+  const shareScale = () => {
+    const payload = exactSupportedSharePayload;
+    if (payload === null || sharePending) {
+      return;
+    }
+
+    const result = shareWebPayload(payload);
+    setSharePending(true);
+    setSharingStatus(SCALE_STRINGS.sharing.pending);
+    void result.then((outcome) => {
+      setSharePending(false);
+      setSharingStatus(
+        outcome === "shared"
+          ? SCALE_STRINGS.sharing.shared
+          : outcome === "cancelled"
+            ? SCALE_STRINGS.sharing.cancelled
+            : SCALE_STRINGS.sharing.failed,
+      );
+    });
   };
 
   return (
@@ -644,12 +702,24 @@ export function ScaleExplorer() {
                 readOnly
                 onFocus={(event) => event.currentTarget.select()}
               />
-              <button type="button" disabled={!ready} onClick={copyShareLink}>
-                {SCALE_STRINGS.sharing.copy}
-              </button>
+              <div className={styles.shareActions}>
+                {exactSupportedSharePayload !== null && (
+                  <button
+                    type="button"
+                    disabled={sharePending}
+                    aria-describedby="scale-share-status"
+                    onClick={shareScale}
+                  >
+                    {SCALE_STRINGS.sharing.share}
+                  </button>
+                )}
+                <button type="button" disabled={!ready} onClick={copyShareLink}>
+                  {SCALE_STRINGS.sharing.copy}
+                </button>
+              </div>
             </div>
-            <span className={styles.copyStatus} role="status">
-              {copyStatus}
+            <span id="scale-share-status" className={styles.shareStatus} role="status">
+              {sharingStatus}
             </span>
           </section>
         </section>
