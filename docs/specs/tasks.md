@@ -719,4 +719,4 @@ into signoff.
 | T-031 | Complete — canonical page metadata, static crawler files, structured data, and export assertions |
 | T-032 | Complete — capability-gated native scale sharing, accessible statuses, and copy fallback |
 | T-033 | Complete — progression sharp/flat control with data-preservation and responsive accessibility coverage |
-| T-034 | In progress — No Merge label workflow and required default-branch check |
+| T-034 | Complete — No Merge label workflow and required default-branch check |
