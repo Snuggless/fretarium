@@ -20,13 +20,12 @@ import {
   stringsInDisplayOrder,
   transposeNote,
   transposePitchClass,
+  type NoteEvent,
+  type TheoryResult,
+  type Tuning,
 } from "@/lib/theory";
 
-function successValue<T>(
-  result:
-    | { readonly ok: true; readonly value: T }
-    | { readonly ok: false; readonly errors: readonly unknown[] },
-): T {
+function successValue<T>(result: TheoryResult<T>): T {
   expect(result.ok).toBe(true);
   if (!result.ok) {
     throw new Error("Expected theory success.");
@@ -160,7 +159,34 @@ describe("six-string tunings and capo fret calculation", () => {
     expect(getTuningPreset("missing").ok).toBe(false);
   });
 
-  it("validates custom six-string tuning and permits duplicate pitches", () => {
+  it("validates the documented custom tuning fixture in physical string order", () => {
+    const noteStrings = ["D2", "A2", "D3", "G3", "B3", "D4"] as const;
+    const expectedStrings: readonly NoteEvent[] = noteStrings.map((note) =>
+      successValue(parseNote(note)),
+    );
+    const result: TheoryResult<Tuning> = createCustomTuning(noteStrings);
+    const tuning: Tuning = successValue(result);
+
+    expect(tuning.strings).toHaveLength(6);
+    expect(tuning.strings).toEqual(expectedStrings);
+
+    const invalidResult: TheoryResult<Tuning> = createCustomTuning([
+      "D10",
+      ...noteStrings.slice(1),
+    ]);
+    expect(invalidResult).toEqual({
+      ok: false,
+      errors: [
+        {
+          code: "out-of-range",
+          field: "tuning.strings[0].octave",
+          message: "Note octave must be an integer from 0 through 9.",
+        },
+      ],
+    });
+  });
+
+  it("permits duplicate pitches and rejects incomplete custom tunings", () => {
     const custom = successValue(
       createCustomTuning(["D2", "D2", "A2", "G3", "B3", "E4"]),
     );
