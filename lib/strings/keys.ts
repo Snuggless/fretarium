@@ -47,8 +47,9 @@ export const KEY_STRINGS = Object.freeze({
     relativeMinor: "Relative minor",
     relativeAction: (keyName: string, mode: "major" | "minor") =>
       `Switch to ${keyName} ${mode}`,
-    spelling: (preference: "sharp" | "flat") =>
-      `Spelling preference: ${preference === "sharp" ? "sharps" : "flats"}. Established key signatures keep their required spelling.`,
+    spelling: "Note spelling",
+    spellingHelp:
+      "Changes names at enharmonic positions for this circle workflow without changing your global setting. Established key signatures keep their required spelling.",
   }),
   signature: Object.freeze({
     none: "No sharps or flats",

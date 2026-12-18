@@ -4,12 +4,20 @@ import {
   buildScaleSharePath,
   buildScaleShareUrl,
   parseScaleQuery,
+  parseScaleQueryPreference,
   SCALE_VIEW_DEFAULTS,
   serializeScaleQuery,
   visibleRootToken,
 } from "@/lib/scales-view/query";
 
 describe("scale deep-link query", () => {
+  it("infers a launch-only preference from an accidental in the root spelling", () => {
+    expect(parseScaleQueryPreference("?root=C%23")).toBe("sharp");
+    expect(parseScaleQueryPreference("?root=D%E2%99%AD")).toBe("flat");
+    expect(parseScaleQueryPreference("?root=C")).toBeUndefined();
+    expect(parseScaleQueryPreference("?root=H")).toBeUndefined();
+  });
+
   it("uses the documented safe defaults without inventing a warning", () => {
     const parsed = parseScaleQuery("");
 

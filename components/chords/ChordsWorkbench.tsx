@@ -47,13 +47,19 @@ export function ChordsWorkbench() {
   const [keyRoot, setKeyRoot] = useState<PitchClass>(0);
   const [keyMode, setKeyMode] = useState<KeyMode>("major");
   const [templateId, setTemplateId] = useState("I-V-vi-IV");
+  const [launchPreference, setLaunchPreference] = useState<AccidentalPreference>();
   const [filters, setFilters] = useState<VoicingFilters>(DEFAULT_VOICING_FILTERS);
   const [voicingPage, setVoicingPage] = useState(1);
   const launchApplied = useRef(false);
 
+  const accidentalPreference = launchPreference ?? state.settings.accidentalPreference;
+  const effectiveSettings = useMemo(
+    () => ({ ...state.settings, accidentalPreference }),
+    [accidentalPreference, state.settings],
+  );
   const keyAnalysis = useMemo(
-    () => createKeyAnalysis(keyRoot, keyMode, state.settings.accidentalPreference),
-    [keyMode, keyRoot, state.settings.accidentalPreference],
+    () => createKeyAnalysis(keyRoot, keyMode, accidentalPreference),
+    [accidentalPreference, keyMode, keyRoot],
   );
   const activeChord = chords.find((entry) => entry.id === selectedChordId);
 
@@ -67,11 +73,13 @@ export function ChordsWorkbench() {
       return;
     }
     const launchState = launch.value;
+    const launchAccidentalPreference =
+      launchState.accidentalPreference ?? state.settings.accidentalPreference;
 
     const analysis = createKeyAnalysis(
       launchState.keyRoot,
       launchState.mode,
-      state.settings.accidentalPreference,
+      launchAccidentalPreference,
     );
     const expanded = expandTemplateForKey(launchState.templateId, analysis);
     if (!expanded.ok) {
@@ -93,6 +101,7 @@ export function ChordsWorkbench() {
       setKeyRoot(launchState.keyRoot);
       setKeyMode(launchState.mode);
       setTemplateId(launchState.templateId);
+      setLaunchPreference(launchState.accidentalPreference);
       setName(`${keyName} · ${templateName}`.slice(0, 80));
       setChords(templateChords);
       setSelectedChordId(first?.id);
@@ -164,7 +173,7 @@ export function ChordsWorkbench() {
       progressionId,
       name,
       chords,
-      state.settings,
+      effectiveSettings,
     );
     if (progression === undefined) {
       return;
@@ -191,7 +200,7 @@ export function ChordsWorkbench() {
         progression: {
           ...saved,
           chords: structuredClone(nextChords),
-          settingsSnapshot: structuredClone(state.settings),
+          settingsSnapshot: structuredClone(effectiveSettings),
           updatedAt,
         },
       });
@@ -281,6 +290,16 @@ export function ChordsWorkbench() {
   };
 
   const changeAccidentalPreference = (preference: AccidentalPreference) => {
+    const url = new URL(window.location.href);
+    if (url.searchParams.has("key")) {
+      const analysis = createKeyAnalysis(keyRoot, keyMode, preference);
+      const tonic = formatNoteLabel(analysis.tonicSpelling)
+        .replaceAll("♯", "#")
+        .replaceAll("♭", "b");
+      url.searchParams.set("key", tonic);
+      window.history.replaceState(null, "", `${url.pathname}${url.search}${url.hash}`);
+    }
+    setLaunchPreference(undefined);
     dispatch({
       type: "update-settings",
       settings: { accidentalPreference: preference },
@@ -339,7 +358,7 @@ export function ChordsWorkbench() {
           keyMode={keyMode}
           keyAnalysis={keyAnalysis}
           templateId={templateId}
-          accidentalPreference={state.settings.accidentalPreference}
+          accidentalPreference={accidentalPreference}
           saved={activeProgressionId !== undefined}
           onNameChange={setName}
           onRootChange={setRoot}
@@ -360,7 +379,7 @@ export function ChordsWorkbench() {
 
         <VoicingGallery
           activeChord={activeChord}
-          settings={state.settings}
+          settings={effectiveSettings}
           filters={filters}
           page={voicingPage}
           onFiltersChange={setFilters}
@@ -373,7 +392,7 @@ export function ChordsWorkbench() {
       <SavedProgressions
         progressions={state.progressions}
         activeProgressionId={activeProgressionId}
-        accidentalPreference={state.settings.accidentalPreference}
+        accidentalPreference={accidentalPreference}
         onReopen={reopenProgression}
         onRename={renameProgression}
         onMove={moveSavedProgression}
