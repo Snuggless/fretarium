@@ -106,6 +106,7 @@ for (const theme of ["light", "dark"] as const) {
       const note = await focusFirstTrainerNote(page);
       const circle = note.locator("circle:not(.fretboard-hit-target)");
       await expect(note).toBeFocused();
+      await expect(note).toHaveAttribute("data-focused", "true");
       const focus = await circle.evaluate((element) => {
         const style = getComputedStyle(element);
         return {
