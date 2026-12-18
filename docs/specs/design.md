@@ -211,10 +211,10 @@ resolved review conversations, a branch current with the base, and the
 `quality`, `no-merge`, and `hygiene` checks. A push to an approved pull request
 dismisses the approval, and force pushes and branch deletion are blocked.
 
-The required `Quality / quality` workflow job remains atomic for every existing
-format, lint, type, test, export, and browser step. Dependency review runs only
-for pull-request events inside that same job and rejects newly introduced
-high-severity vulnerabilities and GPL/AGPL licenses.
+The required `Code quality / quality` workflow job remains atomic for every
+existing format, lint, type, test, export, and browser step. Dependency review
+runs only for pull-request events inside that same job and rejects newly
+introduced high-severity vulnerabilities and GPL/AGPL licenses.
 
 The separate `No Merge / no-merge` workflow reads labels from
 `pull_request` event data and performs no checkout or API request. It runs for
