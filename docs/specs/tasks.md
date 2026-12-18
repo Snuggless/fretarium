@@ -636,6 +636,24 @@ status policy are checked by one fast local and CI-owned gate.
   fresh-checkout checker runs, workflow/ruleset inspection, action-pin audit,
   formatting, lint, type-check, and unit-test coverage.
 
+## Phase 18 - Saved progression comparison
+
+**Phase acceptance.** Saved chords and their selected voicings can be compared
+without changing the working builder or the stored progression.
+
+### T-036 - Viewing saved progression chords
+
+- **Description:** Expand saved progressions inline into responsive ordered
+  chord cards with compact diagrams and disclosed voicing details; derive
+  selected shapes using the saved instrument snapshot, explain context
+  differences, and preserve explicit unavailable states.
+- **Expected outcome:** Viewing is read-only and an explicit Edit transition
+  protects unsaved builder changes with confirmation.
+- **Dependencies:** T-011, T-015, T-016, T-017, T-025.
+- **Requirement IDs:** CHD-019 through CHD-022.
+- **Verification:** Component and Playwright coverage for state preservation,
+  context mismatches, responsive layout, keyboard access, Axe, and offline use.
+
 ## Cross-phase risk gates
 
 | Gate | Owner evidence | Blocks |
@@ -662,6 +680,7 @@ status policy are checked by one fast local and CI-owned gate.
 | CHD-001, CHD-003 through CHD-008, CHD-015 | T-008, T-016 |
 | CHD-002, CHD-009 through CHD-014 | T-015, T-016, T-017 |
 | CHD-016 through CHD-018 | T-033 |
+| CHD-019 through CHD-022 | T-036 |
 | SCA-001, SCA-004 through SCA-007, SCA-009, SCA-012 through SCA-015, SCA-017 through SCA-020, SCA-022 | T-009, T-018 |
 | SCA-002, SCA-003, SCA-008, SCA-016 | T-018 |
 | SCA-010 through SCA-011, SCA-021 | T-019 |
@@ -741,3 +760,4 @@ into signoff.
 | T-033 | Complete — progression sharp/flat control with data-preservation and responsive accessibility coverage |
 | T-034 | Complete — No Merge label workflow and required default-branch check |
 | T-035 | Complete — consolidated Git, text, action-ref, workflow, and ruleset hygiene |
+| T-036 | Complete — read-only saved progression comparison and protected edit transition |

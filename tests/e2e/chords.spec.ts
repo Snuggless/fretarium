@@ -2,6 +2,8 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
 import { cloneState } from "@/lib/state/defaults";
+import { createProgressionChord } from "@/lib/progressions";
+import { generateChordVoicings } from "@/lib/theory";
 
 test("edits, filters, pages, selects, and reopens a persisted progression", async ({
   page,
@@ -82,11 +84,240 @@ test("edits, filters, pages, selects, and reopens a persisted progression", asyn
     .getByRole("list", { name: "Saved progression order" })
     .getByRole("listitem");
   await expect(saved).toContainText("Practice opening");
-  await saved.getByRole("button", { name: "Open progression" }).click();
+  await saved.getByRole("button", { name: "View progression" }).click();
+  await page.getByRole("button", { name: "Edit progression" }).click();
   await expect(page.getByText("Saved voicing")).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Selected voicing" }).first(),
   ).toHaveAttribute("aria-pressed", "true");
+});
+
+function savedComparisonFixture() {
+  const state = cloneState();
+  const snapshot = structuredClone(state.settings);
+  const first = createProgressionChord(0, "maj", "compare-first");
+  const second = createProgressionChord(7, "maj", "compare-second");
+  const third = createProgressionChord(9, "min", "compare-third");
+  const fourth = createProgressionChord(5, "maj", "compare-fourth");
+  const generated = generateChordVoicings(first.chord, { ...snapshot, maxFret: 24 });
+  const generatedSecond = generateChordVoicings(second.chord, {
+    ...snapshot,
+    maxFret: 24,
+  });
+  if (
+    !generated.ok ||
+    generated.value[0] === undefined ||
+    !generatedSecond.ok ||
+    generatedSecond.value[0] === undefined
+  ) {
+    throw new Error("Expected voicing fixtures");
+  }
+  state.progressions = [
+    {
+      id: "comparison",
+      name: "Comparison",
+      chords: [
+        { ...first, selectedVoicingId: generated.value[0].id },
+        { ...second, selectedVoicingId: generatedSecond.value[0].id },
+        third,
+        fourth,
+      ],
+      settingsSnapshot: snapshot,
+      updatedAt: "2026-01-01T00:00:00.000Z",
+    },
+  ];
+  state.settings.capoFret = 2;
+  return state;
+}
+
+test("compares saved chords side by side and restores them offline", async ({
+  page,
+  context,
+  baseURL,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  const externalRequests: string[] = [];
+  page.on("request", (request) => {
+    if (new URL(request.url()).origin !== new URL(baseURL!).origin) {
+      externalRequests.push(request.url());
+    }
+  });
+  await page.goto("./chords/");
+  await page.evaluate((state) => {
+    localStorage.setItem("fretarium:state", JSON.stringify(state));
+  }, savedComparisonFixture());
+  await page.reload();
+  await page.evaluate(async () => navigator.serviceWorker.ready);
+  await expect
+    .poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller)))
+    .toBe(true);
+  const before = await page.evaluate(() => localStorage.getItem("fretarium:state"));
+  const view = page.getByRole("button", { name: "View progression" });
+  await view.focus();
+  await page.keyboard.press("Enter");
+  const cards = page
+    .getByRole("list", { name: "Saved progression chords" })
+    .locator(":scope > li");
+  await expect(cards).toHaveCount(4);
+  await expect(
+    cards.nth(0).getByRole("img", { name: /Saved chord 1: C Major/ }),
+  ).toBeVisible();
+  await expect(
+    cards.nth(1).getByRole("img", { name: /Saved chord 2: G Major/ }),
+  ).toBeVisible();
+  await expect(cards.nth(2)).toContainText("No voicing selected");
+  await expect(page.getByText(/saved tuning or capo differs/i)).toBeVisible();
+  const boxes = await cards.evaluateAll((elements) =>
+    elements.map((element) => {
+      const box = element.getBoundingClientRect();
+      return { x: box.x, y: box.y };
+    }),
+  );
+  expect(boxes[1]!.x).toBeGreaterThan(boxes[0]!.x);
+  expect(boxes[1]!.y).toBe(boxes[0]!.y);
+  expect(boxes[3]!.x).toBeGreaterThan(boxes[2]!.x);
+  expect(boxes[3]!.y).toBe(boxes[0]!.y);
+  const diagramWidth = await cards
+    .nth(0)
+    .locator("svg")
+    .evaluate((element) => {
+      return element.getBoundingClientRect().width;
+    });
+  expect(diagramWidth).toBeLessThan(300);
+  await expect(cards.nth(0).getByText("Base fret")).toBeHidden();
+  await cards.nth(0).getByText("Voicing details").focus();
+  await page.keyboard.press("Enter");
+  await expect(cards.nth(0).getByText("Base fret")).toBeVisible();
+  expect(await page.evaluate(() => localStorage.getItem("fretarium:state"))).toBe(
+    before,
+  );
+  const accessibility = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+    .analyze();
+  expect(accessibility.violations).toEqual([]);
+
+  await page.getByRole("button", { name: "Add chord" }).click();
+  await page.getByLabel("Progression name").fill("Working draft");
+  await page.getByRole("button", { name: "Edit progression" }).focus();
+  await page.keyboard.press("Enter");
+  await expect(
+    page.getByRole("button", { name: "Discard changes and edit" }),
+  ).toBeFocused();
+  await page.getByRole("button", { name: "Keep working" }).click();
+  await expect(page.getByRole("button", { name: "Edit progression" })).toBeFocused();
+  await expect(page.getByLabel("Progression name")).toHaveValue("Working draft");
+
+  await context.setOffline(true);
+  await page.reload();
+  await page.getByRole("button", { name: "View progression" }).click();
+  await expect(page.getByRole("img", { name: /Saved chord 1: C Major/ })).toBeVisible();
+  expect(await page.evaluate(() => localStorage.getItem("fretarium:state"))).toBe(
+    before,
+  );
+  expect(externalRequests).toEqual([]);
+});
+
+test("reflows the saved comparison at 320px and 200% zoom", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 780 });
+  await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
+  await page.goto("./chords/");
+  await page.evaluate((state) => {
+    localStorage.setItem("fretarium:state", JSON.stringify(state));
+  }, savedComparisonFixture());
+  await page.reload();
+  await page.getByRole("button", { name: "View progression" }).click();
+  const cards = page
+    .getByRole("list", { name: "Saved progression chords" })
+    .locator(":scope > li");
+  await expect(
+    cards.nth(0).getByRole("img", { name: /Saved chord 1: C Major/ }),
+  ).toBeVisible();
+  const boxes = await cards.evaluateAll((elements) =>
+    elements.map((element) => {
+      const box = element.getBoundingClientRect();
+      return { x: box.x, y: box.y };
+    }),
+  );
+  expect(boxes[1]!.y).toBeGreaterThan(boxes[0]!.y);
+  expect(boxes[1]!.x).toBe(boxes[0]!.x);
+  expect(
+    await cards
+      .nth(0)
+      .locator(".fretboard-scroll")
+      .evaluate((element) => {
+        return element.scrollWidth <= element.clientWidth;
+      }),
+  ).toBe(true);
+  const details = cards.nth(0).getByText("Voicing details");
+  await details.click();
+  await expect(cards.nth(0).getByText("Base fret")).toBeVisible();
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(320);
+  const undersized = await page
+    .getByRole("region", { name: "Comparison" })
+    .locator("button, summary")
+    .evaluateAll(
+      (buttons) =>
+        buttons.filter((button) => {
+          const box = button.getBoundingClientRect();
+          return box.width < 44 || box.height < 44;
+        }).length,
+    );
+  expect(undersized).toBe(0);
+  const accessibility = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+    .analyze();
+  expect(accessibility.violations).toEqual([]);
+  await page.setViewportSize({ width: 640, height: 900 });
+  await page.evaluate(() => {
+    document.documentElement.style.zoom = "2";
+  });
+  expect(
+    await page.evaluate(
+      () =>
+        document.documentElement.scrollWidth <= document.documentElement.clientWidth,
+    ),
+  ).toBe(true);
+});
+
+test("keeps a maximum-length saved progression navigable while shapes resolve", async ({
+  page,
+}) => {
+  const state = savedComparisonFixture();
+  const saved = state.progressions[0]!;
+  const first = saved.chords[0]!;
+  const shapeSuffix = first.selectedVoicingId!.slice(first.chord.id.length);
+  state.progressions = [
+    {
+      ...saved,
+      chords: Array.from({ length: 256 }, (_, index) => {
+        const chord = createProgressionChord(0, "maj", `many-${index}`);
+        return index < 12
+          ? { ...chord, selectedVoicingId: `${chord.chord.id}${shapeSuffix}` }
+          : chord;
+      }),
+    },
+  ];
+  await page.goto("./chords/");
+  await page.evaluate((fixture) => {
+    localStorage.setItem("fretarium:state", JSON.stringify(fixture));
+  }, state);
+  await page.reload();
+  const before = await page.evaluate(() => localStorage.getItem("fretarium:state"));
+  await page.getByRole("button", { name: "View progression" }).click();
+  const cards = page
+    .getByRole("list", { name: "Saved progression chords" })
+    .locator(":scope > li");
+  await expect(cards).toHaveCount(256);
+  await expect(
+    cards.last().getByRole("heading", { name: "256. C Major" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Close progression view" }).click();
+  await expect(cards).toHaveCount(0);
+  expect(await page.evaluate(() => localStorage.getItem("fretarium:state"))).toBe(
+    before,
+  );
 });
 
 test("applies templates and performs saved-progression CRUD inline", async ({

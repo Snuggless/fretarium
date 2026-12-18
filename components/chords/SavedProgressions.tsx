@@ -1,18 +1,21 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useState } from "react";
 
-import type { SavedProgression } from "@/lib/state/types";
+import type { AppSettings, SavedProgression } from "@/lib/state/types";
 import { formatChordLabel } from "@/lib/progressions";
 import { CHORD_STRINGS } from "@/lib/strings/chords";
 
+import { SavedProgressionView } from "./SavedProgressionView";
 import styles from "./chords.module.css";
 
 interface SavedProgressionsProps {
   readonly progressions: readonly SavedProgression[];
   readonly activeProgressionId: string | undefined;
   readonly accidentalPreference: "sharp" | "flat";
-  readonly onReopen: (progressionId: string) => void;
+  readonly settings: AppSettings;
+  readonly hasUnsavedChanges: boolean;
+  readonly onEdit: (progressionId: string) => void;
   readonly onRename: (progressionId: string, name: string) => void;
   readonly onMove: (progressionId: string, direction: -1 | 1) => void;
   readonly onDelete: (progressionId: string) => void;
@@ -22,7 +25,9 @@ export function SavedProgressions({
   progressions,
   activeProgressionId,
   accidentalPreference,
-  onReopen,
+  settings,
+  hasUnsavedChanges,
+  onEdit,
   onRename,
   onMove,
   onDelete,
@@ -30,6 +35,17 @@ export function SavedProgressions({
   const [renamingId, setRenamingId] = useState<string>();
   const [renameValue, setRenameValue] = useState("");
   const [deletingId, setDeletingId] = useState<string>();
+  const [viewedId, setViewedId] = useState<string>();
+  const [pendingEditId, setPendingEditId] = useState<string>();
+  const focusConfirmation = useCallback((button: HTMLButtonElement | null) => {
+    button?.focus();
+  }, []);
+
+  const edit = (progressionId: string) => {
+    setPendingEditId(undefined);
+    setViewedId(undefined);
+    onEdit(progressionId);
+  };
 
   const finishRename = (progressionId: string) => {
     const nextName = renameValue.trim();
@@ -60,6 +76,7 @@ export function SavedProgressions({
             const active = progression.id === activeProgressionId;
             const renaming = progression.id === renamingId;
             const deleting = progression.id === deletingId;
+            const viewing = progression.id === viewedId;
             const summary = progression.chords
               .map((entry) =>
                 formatChordLabel(
@@ -133,9 +150,18 @@ export function SavedProgressions({
                     <button
                       className="button button-primary"
                       type="button"
-                      onClick={() => onReopen(progression.id)}
+                      aria-expanded={viewing}
+                      aria-controls={
+                        viewing ? `saved-view-${progression.id}` : undefined
+                      }
+                      onClick={() => {
+                        setViewedId(viewing ? undefined : progression.id);
+                        setPendingEditId(undefined);
+                      }}
                     >
-                      {CHORD_STRINGS.saved.reopen}
+                      {viewing
+                        ? CHORD_STRINGS.saved.closeView
+                        : CHORD_STRINGS.saved.view}
                     </button>
                     <button
                       className="button button-quiet"
@@ -182,6 +208,61 @@ export function SavedProgressions({
                   </div>
                 )}
 
+                {viewing && (
+                  <section
+                    className={styles.savedView}
+                    id={`saved-view-${progression.id}`}
+                    aria-label={progression.name}
+                  >
+                    <div className={styles.savedViewHeader}>
+                      <strong>{CHORD_STRINGS.saved.chordList}</strong>
+                      <button
+                        id={`edit-${progression.id}`}
+                        className="button button-primary"
+                        type="button"
+                        onClick={() =>
+                          hasUnsavedChanges
+                            ? setPendingEditId(progression.id)
+                            : edit(progression.id)
+                        }
+                      >
+                        {CHORD_STRINGS.saved.edit}
+                      </button>
+                    </div>
+                    {pendingEditId === progression.id && (
+                      <div className={styles.deleteConfirm} role="group">
+                        <strong>{CHORD_STRINGS.saved.confirmEdit}</strong>
+                        <div className={styles.inlineActions}>
+                          <button
+                            ref={focusConfirmation}
+                            className="button"
+                            type="button"
+                            onClick={() => edit(progression.id)}
+                          >
+                            {CHORD_STRINGS.saved.confirmEditAction}
+                          </button>
+                          <button
+                            className="button button-quiet"
+                            type="button"
+                            onClick={() => {
+                              setPendingEditId(undefined);
+                              document
+                                .getElementById(`edit-${progression.id}`)
+                                ?.focus();
+                            }}
+                          >
+                            {CHORD_STRINGS.saved.cancelEdit}
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                    <SavedProgressionView
+                      progression={progression}
+                      settings={settings}
+                    />
+                  </section>
+                )}
+
                 {deleting && (
                   <div className={styles.deleteConfirm} role="group">
                     <strong>
@@ -194,6 +275,10 @@ export function SavedProgressions({
                         onClick={() => {
                           onDelete(progression.id);
                           setDeletingId(undefined);
+                          if (viewing) {
+                            setViewedId(undefined);
+                            setPendingEditId(undefined);
+                          }
                         }}
                       >
                         {CHORD_STRINGS.saved.confirm}

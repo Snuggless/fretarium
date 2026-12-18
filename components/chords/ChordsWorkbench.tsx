@@ -62,6 +62,14 @@ export function ChordsWorkbench() {
     [accidentalPreference, keyMode, keyRoot],
   );
   const activeChord = chords.find((entry) => entry.id === selectedChordId);
+  const savedDraft = state.progressions.find(
+    (progression) => progression.id === activeProgressionId,
+  );
+  const hasUnsavedChanges =
+    savedDraft === undefined
+      ? chords.length > 0 || name !== CHORD_STRINGS.editor.newName
+      : name !== savedDraft.name ||
+        JSON.stringify(chords) !== JSON.stringify(savedDraft.chords);
 
   useEffect(() => {
     if (!hydrated || launchApplied.current) {
@@ -223,6 +231,7 @@ export function ChordsWorkbench() {
       setQuality(first.chord.quality as ChordQualityId);
     }
     setVoicingPage(1);
+    document.getElementById("chord-root")?.focus();
   };
 
   const renameProgression = (progressionId: string, nextName: string) => {
@@ -239,7 +248,7 @@ export function ChordsWorkbench() {
         updatedAt: new Date().toISOString(),
       },
     });
-    if (activeProgressionId === progressionId) {
+    if (activeProgressionId === progressionId && name === progression.name) {
       setName(normalizedName);
     }
   };
@@ -393,7 +402,9 @@ export function ChordsWorkbench() {
         progressions={state.progressions}
         activeProgressionId={activeProgressionId}
         accidentalPreference={accidentalPreference}
-        onReopen={reopenProgression}
+        settings={effectiveSettings}
+        hasUnsavedChanges={hasUnsavedChanges}
+        onEdit={reopenProgression}
         onRename={renameProgression}
         onMove={moveSavedProgression}
         onDelete={deleteProgression}

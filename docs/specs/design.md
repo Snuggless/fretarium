@@ -808,6 +808,20 @@ Settings control. The circle control intentionally does not. Because
 saved progression snapshots, no new storage key, schema version, or migration
 is required for either entry point.
 
+The saved-progression list expands a read-only ordered chord view independently
+of the working builder. Compact diagrams make the selected shapes the primary
+comparison, while a keyboard-operable disclosure retains the voicing facts,
+pitch inventories, and string actions. Selected IDs are resolved with the
+existing voicing generator against the saved progression's tuning and capo; the current
+handedness and accidental preference affect presentation only. The view names
+the saved context and warns when physical tuning or capo differs from the
+current context. Since the snapshot belongs to the whole progression, it is not
+proof that every selected ID was originally created under that context.
+Unselected, unavailable, and generation-failure states remain distinguishable.
+Viewing does not dispatch persistence actions. Explicit editing reopens the
+record in the builder and requires confirmation if the current draft differs
+from its saved baseline. The view state remains transient.
+
 ### Hydration and theme
 
 Route HTML renders from deterministic defaults. Browser-only values are not

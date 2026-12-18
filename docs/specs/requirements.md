@@ -152,6 +152,10 @@ make otherwise unbounded requests testable.
 | CHD-016 | WHEN sharp or flat spelling is selected in the progression builder, THE SYSTEM SHALL display the corresponding enharmonic spelling consistently in root options and progression chord labels while leaving natural note names unchanged. | US-002 | Component and e2e spelling tests |
 | CHD-017 | WHEN the progression spelling preference changes, THE SYSTEM SHALL preserve chord pitch classes, qualities, selected voicings, saved progression records, and chord order. | US-002, US-007 | Persistence and mutation tests |
 | CHD-018 | THE SYSTEM SHALL expose progression spelling as a keyboard-operable control with an accessible name and current-state indication, persist it in the existing versioned state envelope, and keep it usable offline at 320 CSS pixels and 200% zoom. | US-002, US-006, US-007 | Keyboard, Axe, persistence, and responsive e2e |
+| CHD-019 | WHEN a saved progression is viewed, THE SYSTEM SHALL show its chords in saved order with their positions and selected voicing details or an explicit no-selection or unavailable state, without changing the saved record or working progression. | US-002, US-006, US-007 | Component and persistence e2e |
+| CHD-020 | WHEN a saved voicing is displayed, THE SYSTEM SHALL resolve it using the progression's saved tuning and capo and disclose differences from current instrument settings. | US-002 | Context and mismatch tests |
+| CHD-021 | WHEN the user chooses to edit a saved progression while the working progression has unsaved changes, THE SYSTEM SHALL request confirmation before replacing the working progression. | US-002 | Component and keyboard e2e |
+| CHD-022 | THE SYSTEM SHALL display compact saved progression diagrams side by side where space permits, provide access to their voicing details, and reflow them without page overflow at 320 CSS pixels and 200% zoom. | US-002, US-006 | Responsive and accessibility e2e |
 
 ### Scales and positions
 
