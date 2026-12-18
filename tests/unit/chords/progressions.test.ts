@@ -271,6 +271,7 @@ describe("progression launch queries", () => {
           keyRoot: 1,
           mode: "minor",
           templateId: "ii-V-I",
+          accidentalPreference: "sharp",
         },
       },
     );

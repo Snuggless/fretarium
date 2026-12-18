@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
@@ -27,13 +28,24 @@ function successValue<T>(result: TheoryResult<T>): T {
 
 function ringKey(entry: CircleEntry, mode: KeyMode) {
   const key = mode === "major" ? entry.major : entry.minor;
-  return screen.getByRole("radio", {
+  const ring = screen.getByRole("radiogroup", { name: KEY_STRINGS.ring.label });
+  return within(ring).getByRole("radio", {
     name: KEY_STRINGS.ring.keyLabel(
       formatNoteName(key.tonicSpelling),
       mode,
       formatNoteName(key.relativeSpelling),
     ),
   });
+}
+
+function StatefulKeyExplorer() {
+  const [preference, setPreference] = useState<AccidentalPreference>("sharp");
+  return (
+    <KeyExplorerView
+      accidentalPreference={preference}
+      onAccidentalPreferenceChange={setPreference}
+    />
+  );
 }
 
 describe("KeyExplorer", () => {
@@ -43,9 +55,17 @@ describe("KeyExplorer", () => {
   ] as const satisfies readonly AccidentalPreference[]) {
     it(`renders and selects every major and relative minor key with ${preference} preference`, () => {
       const circle = successValue(getCircleOfFifths(preference));
-      render(<KeyExplorerView accidentalPreference={preference} />);
+      render(
+        <KeyExplorerView
+          accidentalPreference={preference}
+          onAccidentalPreferenceChange={() => undefined}
+        />,
+      );
+      const ring = screen.getByRole("radiogroup", {
+        name: KEY_STRINGS.ring.label,
+      });
 
-      expect(screen.getAllByRole("radio")).toHaveLength(24);
+      expect(within(ring).getAllByRole("radio")).toHaveLength(24);
 
       for (const entry of circle) {
         for (const mode of ["major", "minor"] as const) {
@@ -55,12 +75,12 @@ describe("KeyExplorer", () => {
 
           expect(radio).toHaveAttribute("aria-checked", "true");
           expect(
-            screen
+            within(ring)
               .getAllByRole("radio")
               .filter((candidate) => candidate.hasAttribute("data-selected")),
           ).toEqual([radio]);
           expect(
-            screen
+            within(ring)
               .getAllByRole("radio")
               .filter((candidate) => candidate.getAttribute("tabindex") === "0"),
           ).toEqual([radio]);
@@ -105,7 +125,12 @@ describe("KeyExplorer", () => {
   }
 
   it("moves through the ring by keyboard and exposes the inner relative-minor ring", async () => {
-    render(<KeyExplorerView accidentalPreference="sharp" />);
+    render(
+      <KeyExplorerView
+        accidentalPreference="sharp"
+        onAccidentalPreferenceChange={() => undefined}
+      />,
+    );
 
     const cMajor = screen.getByRole("radio", {
       name: "C major; relative minor A",
@@ -139,7 +164,12 @@ describe("KeyExplorer", () => {
   });
 
   it("switches to the relative key and preserves required signature spelling", () => {
-    render(<KeyExplorerView accidentalPreference="sharp" />);
+    render(
+      <KeyExplorerView
+        accidentalPreference="sharp"
+        onAccidentalPreferenceChange={() => undefined}
+      />,
+    );
 
     fireEvent.click(
       screen.getByRole("radio", {
@@ -160,7 +190,12 @@ describe("KeyExplorer", () => {
   });
 
   it("uses flat enharmonics for movable spellings but not fixed key spellings", () => {
-    render(<KeyExplorerView accidentalPreference="flat" />);
+    render(
+      <KeyExplorerView
+        accidentalPreference="flat"
+        onAccidentalPreferenceChange={() => undefined}
+      />,
+    );
 
     fireEvent.click(
       screen.getByRole("radio", {
@@ -177,5 +212,52 @@ describe("KeyExplorer", () => {
     );
     expect(screen.getByRole("heading", { level: 2, name: "Ab major" })).toBeVisible();
     expect(screen.getByText("4 flats")).toBeVisible();
+  });
+
+  it("changes spelling in place without changing pitch, mode, or destination", () => {
+    render(<StatefulKeyExplorer />);
+
+    fireEvent.click(
+      screen.getByRole("radio", {
+        name: "C# major; relative minor A#",
+      }),
+    );
+    const sharpControl = screen.getByRole("radio", { name: "Sharps (♯)" });
+    const flatControl = screen.getByRole("radio", { name: "Flats (♭)" });
+    expect(sharpControl).toBeChecked();
+
+    fireEvent.click(flatControl);
+
+    const dbMajor = screen.getByRole("radio", {
+      name: "Db major; relative minor Bb",
+    });
+    expect(flatControl).toBeChecked();
+    expect(dbMajor).toHaveAttribute("aria-checked", "true");
+    expect(dbMajor).toHaveAttribute("tabindex", "0");
+    expect(screen.getByRole("heading", { level: 2, name: "Db major" })).toBeVisible();
+    expect(
+      screen.getByRole("button", { name: "Relative minor Bb minor" }),
+    ).toBeVisible();
+    expect(
+      screen.getByRole("table", { name: "Diatonic triads in Db major" }),
+    ).toBeVisible();
+    expect(screen.getByRole("link", { name: /Open Db major scale/u })).toHaveAttribute(
+      "href",
+      expect.stringContaining("root=Db"),
+    );
+    expect(
+      screen.getByRole("link", {
+        name: /Open Db major with the I–V–vi–IV progression template/u,
+      }),
+    ).toHaveAttribute("href", expect.stringContaining("key=Db"));
+
+    fireEvent.click(sharpControl);
+
+    expect(
+      screen.getByRole("radio", {
+        name: "C# major; relative minor A#",
+      }),
+    ).toHaveAttribute("aria-checked", "true");
+    expect(screen.getByRole("heading", { level: 2, name: "C# major" })).toBeVisible();
   });
 });

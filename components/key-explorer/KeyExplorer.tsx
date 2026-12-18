@@ -3,6 +3,7 @@
 import {
   type CSSProperties,
   type KeyboardEvent,
+  useEffect,
   useMemo,
   useRef,
   useState,
@@ -21,6 +22,7 @@ import {
   buildScaleHref,
 } from "@/lib/key-explorer/routes";
 import { KEY_STRINGS } from "@/lib/strings/keys";
+import { SETTINGS_STRINGS } from "@/lib/strings/settings";
 import {
   PROGRESSION_TEMPLATES,
   getCircleOfFifths,
@@ -47,6 +49,8 @@ interface CircleSelection {
 
 export interface KeyExplorerViewProps {
   readonly accidentalPreference: AccidentalPreference;
+  readonly hydrated?: boolean;
+  readonly onAccidentalPreferenceChange: (preference: AccidentalPreference) => void;
 }
 
 function selectionId(position: number, mode: KeyMode): string {
@@ -66,11 +70,34 @@ function selectedAnalysis(entry: CircleEntry, mode: KeyMode): KeyAnalysis {
 }
 
 export function KeyExplorer() {
-  const { state } = useAppState();
-  return <KeyExplorerView accidentalPreference={state.settings.accidentalPreference} />;
+  const { hydrated, state } = useAppState();
+  const [accidentalPreference, setAccidentalPreference] =
+    useState<AccidentalPreference | null>(null);
+
+  useEffect(() => {
+    if (hydrated) {
+      queueMicrotask(() =>
+        setAccidentalPreference(
+          (current) => current ?? state.settings.accidentalPreference,
+        ),
+      );
+    }
+  }, [hydrated, state.settings.accidentalPreference]);
+
+  return (
+    <KeyExplorerView
+      accidentalPreference={accidentalPreference ?? state.settings.accidentalPreference}
+      hydrated={hydrated && accidentalPreference !== null}
+      onAccidentalPreferenceChange={setAccidentalPreference}
+    />
+  );
 }
 
-export function KeyExplorerView({ accidentalPreference }: KeyExplorerViewProps) {
+export function KeyExplorerView({
+  accidentalPreference,
+  hydrated = true,
+  onAccidentalPreferenceChange,
+}: KeyExplorerViewProps) {
   const circle = useMemo(
     () => getCircleOfFifths(accidentalPreference),
     [accidentalPreference],
@@ -83,7 +110,7 @@ export function KeyExplorerView({ accidentalPreference }: KeyExplorerViewProps) 
 
   if (!circle.ok) {
     return (
-      <main className={styles.page}>
+      <main className={styles.page} hidden={!hydrated}>
         <div className={styles.errorState} role="alert">
           <h1>{KEY_STRINGS.error.title}</h1>
           <p>{KEY_STRINGS.error.message}</p>
@@ -95,7 +122,7 @@ export function KeyExplorerView({ accidentalPreference }: KeyExplorerViewProps) 
   const firstEntry = circle.value[0];
   if (!firstEntry) {
     return (
-      <main className={styles.page}>
+      <main className={styles.page} hidden={!hydrated}>
         <div className={styles.errorState} role="alert">
           <h1>{KEY_STRINGS.error.title}</h1>
           <p>{KEY_STRINGS.error.message}</p>
@@ -230,7 +257,7 @@ export function KeyExplorerView({ accidentalPreference }: KeyExplorerViewProps) 
   };
 
   return (
-    <main className={styles.page}>
+    <main className={styles.page} hidden={!hydrated}>
       <span
         aria-hidden="true"
         className={styles.designContract}
@@ -263,9 +290,29 @@ export function KeyExplorerView({ accidentalPreference }: KeyExplorerViewProps) 
               <small>{key.mode}</small>
             </div>
           </div>
-          <p className={styles.spellingNote}>
-            {KEY_STRINGS.selection.spelling(accidentalPreference)}
-          </p>
+          <fieldset
+            aria-describedby="circle-spelling-help"
+            className={styles.spellingControl}
+          >
+            <legend>{KEY_STRINGS.selection.spelling}</legend>
+            <div className={styles.spellingOptions}>
+              {(["sharp", "flat"] as const).map((preference) => (
+                <label className={styles.spellingOption} key={preference}>
+                  <input
+                    checked={accidentalPreference === preference}
+                    name="circle-note-spelling"
+                    onChange={() => onAccidentalPreferenceChange(preference)}
+                    type="radio"
+                    value={preference}
+                  />
+                  <span>{SETTINGS_STRINGS.accidentalOptions[preference]}</span>
+                </label>
+              ))}
+            </div>
+            <p className={styles.spellingHelp} id="circle-spelling-help">
+              {KEY_STRINGS.selection.spellingHelp}
+            </p>
+          </fieldset>
         </div>
 
         <div className={styles.analysisPanel}>

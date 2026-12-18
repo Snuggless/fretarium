@@ -735,6 +735,19 @@ The selected-key model is shared by the progression template and scale routes.
 The route links carry stable key parameters and open the destination client
 screen after the static HTML is served.
 
+The circle spelling control initializes its local preference from the existing
+global `AppSettings.accidentalPreference` after browser state hydration. Later
+circle choices update only that local preference; they do not dispatch a
+settings action, write browser storage, or change the global Settings value.
+Circle selection remains a stable position and major/minor mode rather than a
+spelling-derived label, so a preference change regenerates the ring,
+selected-key analysis, relative key, diatonic chords, and destination note from
+the unchanged pitch-class selection. Scale and progression launch queries infer
+an initial page-local display preference from an accidental in the written
+tonic, preserving that circle context without storing a circle-only global
+setting or changing persisted chord data. Changing the destination page's own
+spelling control continues to use its existing global-settings behavior.
+
 The selected circle node uses a bright amber surface with fixed dark ink so all
 three visible labels meet normal-text contrast in either theme, including a
 stored-theme bootstrap transition. A structural border or equivalent edge
@@ -771,9 +784,10 @@ failure replaces the "saved" indicator and retains the in-memory change. The
 trainer records an attempt atomically to avoid score divergence.
 
 The progression spelling control uses the same reducer action as the global
-Settings control. Because `accidentalPreference` is already part of the v1
-validated settings schema and saved progression snapshots, no new storage key,
-schema version, or migration is required.
+Settings control. The circle control intentionally does not. Because
+`accidentalPreference` is already part of the v1 validated settings schema and
+saved progression snapshots, no new storage key, schema version, or migration
+is required for either entry point.
 
 ### Hydration and theme
 

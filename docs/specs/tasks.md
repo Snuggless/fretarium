@@ -369,6 +369,21 @@ chord/progression and scale workflows.
   both themes, Axe, separate keyboard focus, sharp/flat fit at 320px, reduced
   motion, 200% zoom, static build, and destination-regression e2e.
 
+### T-020B - Adding contextual circle spelling
+
+- **Description:** Add an in-page sharp/flat control to the circle, initialize
+  it once from the global accidental preference without writing that global
+  setting, keep the selected pitch/mode/position stable, and regenerate all key
+  and destination labels from the circle-local preference.
+- **Expected outcome:** A user can switch circle spelling in place without
+  transposition or selection loss, then continue into a scale or progression
+  with the chosen spelling context.
+- **Dependencies:** T-012, T-019, T-020, T-033.
+- **Requirement IDs:** KEY-005, KEY-007, KEY-008, KEY-009.
+- **Verification:** Live component switching, keyboard/Axe coverage, global
+  setting isolation, local reset on circle reload, destination navigation,
+  offline-compatible static build, 320 CSS-pixel containment, and 200% zoom.
+
 ## Phase 9 - Fretboard trainer
 
 **Phase acceptance.** All three no-audio practice modes work by keyboard and
@@ -611,7 +626,7 @@ responsive.
 | SCA-010 through SCA-011, SCA-021 | T-019 |
 | SHR-001 through SHR-007 | T-032 |
 | FRT-001 through FRT-006 | T-011 |
-| KEY-001 through KEY-005 | T-010, T-020 |
+| KEY-001 through KEY-009 | T-010, T-020, T-020B |
 | DAT-001 through DAT-005 | T-012, T-013 |
 | DAT-006 through DAT-009 | T-014, T-028 |
 | THM-001 through THM-002 | T-012 |
@@ -669,6 +684,7 @@ into signoff.
 | T-018 | Complete — scale explorer and whole-neck/position views |
 | T-019 | Complete — validated scale deep links |
 | T-020 | Complete — accessible circle and key explorer |
+| T-020B | Complete — contextual circle spelling control |
 | T-021 | Complete — three no-audio trainer modes |
 | T-022 | Complete — persisted trainer statistics and isolated reset |
 | T-023 | Complete — manifest, icons, Workbox, update action, and error fallback |

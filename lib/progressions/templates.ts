@@ -33,6 +33,7 @@ export interface ProgressionLaunchQuery {
   readonly keyRoot: PitchClass;
   readonly mode: KeyMode;
   readonly templateId: string;
+  readonly accidentalPreference?: AccidentalPreference;
 }
 
 export function parseProgressionLaunchQuery(
@@ -90,6 +91,9 @@ export function parseProgressionLaunchQuery(
       keyRoot: key.value.pitchClass,
       mode,
       templateId,
+      ...(key.value.spelling.accidental === "natural"
+        ? {}
+        : { accidentalPreference: key.value.spelling.accidental }),
     },
   };
 }

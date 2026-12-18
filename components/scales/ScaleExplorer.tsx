@@ -9,6 +9,8 @@ import {
   buildScaleShareUrl,
   defaultPatternId,
   parseScaleQuery,
+  parseScaleQueryPreference,
+  rootToken,
   SCALE_VIEW_DEFAULTS,
   type ScaleLabelMode,
   type ScalePatternId,
@@ -52,6 +54,7 @@ export function ScaleExplorer() {
     null,
   );
   const [queryApplied, setQueryApplied] = useState(false);
+  const [queryPreference, setQueryPreference] = useState<AccidentalPreference>();
   const [origin, setOrigin] = useState("");
   const [sharingStatus, setSharingStatus] = useState("");
   const [sharePending, setSharePending] = useState(false);
@@ -62,12 +65,14 @@ export function ScaleExplorer() {
       return;
     }
     const parsed = parseScaleQuery(window.location.search);
+    const preference = parseScaleQueryPreference(window.location.search);
     queueMicrotask(() => {
       if (queryAppliedRef.current) {
         return;
       }
       queryAppliedRef.current = true;
       setView(parsed.state);
+      setQueryPreference(preference);
       setLinkWarning(parsed.issues.length > 0);
       setLinkMigration(
         parsed.issues.some((issue) => issue.code === "removed")
@@ -84,9 +89,14 @@ export function ScaleExplorer() {
     queueMicrotask(() => setOrigin(window.location.origin));
   }, []);
 
+  const accidentalPreference = queryPreference ?? state.settings.accidentalPreference;
+  const effectiveSettings = useMemo(
+    () => ({ ...state.settings, accidentalPreference }),
+    [accidentalPreference, state.settings],
+  );
   const model = useMemo(
-    () => buildScaleViewModel(view, state.settings),
-    [state.settings, view],
+    () => buildScaleViewModel(view, effectiveSettings),
+    [effectiveSettings, view],
   );
   const selectedDefinition =
     SCALE_DEFINITIONS.find((definition) => definition.id === view.scaleId) ??
@@ -105,25 +115,22 @@ export function ScaleExplorer() {
     model.ok && model.selectedPosition?.modalContext !== undefined
       ? visibleRootToken(
           model.selectedPosition.modalContext.parentMajorRoot,
-          state.settings.accidentalPreference,
+          accidentalPreference,
         )
       : "";
-  const rootLabel = visibleRootToken(
-    view.rootPitchClass,
-    state.settings.accidentalPreference,
-  );
+  const rootLabel = visibleRootToken(view.rootPitchClass, accidentalPreference);
   const ready = hydrated && queryApplied;
-  const sharePath = buildScaleSharePath(view, state.settings.accidentalPreference);
+  const sharePath = buildScaleSharePath(view, accidentalPreference);
   const absoluteShareUrl = useMemo(() => {
     if (origin === "") {
       return "";
     }
     try {
-      return buildScaleShareUrl(view, state.settings.accidentalPreference, origin);
+      return buildScaleShareUrl(view, accidentalPreference, origin);
     } catch {
       return "";
     }
-  }, [origin, state.settings.accidentalPreference, view]);
+  }, [accidentalPreference, origin, view]);
   const shareValue = absoluteShareUrl === "" ? sharePath : absoluteShareUrl;
   const highlightedNotes =
     model.ok && ready ? notesWithRootHighlight(model.notes, view.highlightRoots) : [];
@@ -153,7 +160,7 @@ export function ScaleExplorer() {
       SCALE_DEFINITIONS[0];
     const currentRootLabel = visibleRootToken(
       view.rootPitchClass,
-      state.settings.accidentalPreference,
+      accidentalPreference,
     );
     const payload = {
       title: SCALE_STRINGS.format.scaleTitle(currentRootLabel, definition.name),
@@ -164,7 +171,7 @@ export function ScaleExplorer() {
   }, [
     absoluteShareUrl,
     ready,
-    state.settings.accidentalPreference,
+    accidentalPreference,
     view.rootPitchClass,
     view.scaleId,
   ]);
@@ -175,11 +182,7 @@ export function ScaleExplorer() {
   };
 
   const copyShareLink = async () => {
-    const url = buildScaleShareUrl(
-      view,
-      state.settings.accidentalPreference,
-      window.location.origin,
-    );
+    const url = buildScaleShareUrl(view, accidentalPreference, window.location.origin);
     try {
       if (!navigator.clipboard) {
         throw new Error("Clipboard unavailable");
@@ -227,7 +230,7 @@ export function ScaleExplorer() {
           tuning={state.settings.tuning.label}
           capoFret={state.settings.capoFret}
           handedness={state.settings.handedness}
-          accidentalPreference={state.settings.accidentalPreference}
+          accidentalPreference={accidentalPreference}
         />
       </header>
 
@@ -312,7 +315,7 @@ export function ScaleExplorer() {
             >
               {Array.from({ length: 12 }, (_, root) => (
                 <option value={root} key={root}>
-                  {visibleRootToken(root, state.settings.accidentalPreference)}
+                  {visibleRootToken(root, accidentalPreference)}
                 </option>
               ))}
             </select>
@@ -327,13 +330,26 @@ export function ScaleExplorer() {
                     type="radio"
                     name="scale-spelling"
                     value={preference}
-                    checked={state.settings.accidentalPreference === preference}
-                    onChange={() =>
+                    checked={accidentalPreference === preference}
+                    onChange={() => {
+                      const url = new URL(window.location.href);
+                      if (url.searchParams.has("root")) {
+                        url.searchParams.set(
+                          "root",
+                          rootToken(view.rootPitchClass, preference),
+                        );
+                        window.history.replaceState(
+                          null,
+                          "",
+                          `${url.pathname}${url.search}${url.hash}`,
+                        );
+                      }
+                      setQueryPreference(undefined);
                       dispatch({
                         type: "update-settings",
                         settings: { accidentalPreference: preference },
-                      })
-                    }
+                      });
+                    }}
                   />
                   <span>
                     {preference === "sharp"

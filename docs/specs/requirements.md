@@ -206,6 +206,9 @@ make otherwise unbounded requests testable.
 | KEY-004 | THE SYSTEM SHALL provide links from a selected key to the corresponding chord-template and scale views. | US-002, US-005 | Navigation e2e |
 | KEY-005 | THE SYSTEM SHALL apply the active sharp/flat preference consistently within the circle, except where an established key signature requires fixed spelling. | US-005 | Spelling tests |
 | KEY-006 | WHEN a key is selected, THE SYSTEM SHALL keep its note, mode, and relative-key labels at WCAG 2.2 AA contrast in light and dark themes, distinguish selection without colour alone, and keep keyboard focus independently visible. | US-005, US-006 | Theme, contrast, keyboard, and responsive e2e |
+| KEY-007 | WHEN the circle spelling choice changes, THE SYSTEM SHALL preserve the selected pitch class, key mode, circle position, relative relationship, and destination behavior while changing only the spelling presentation. | US-005 | Live component switching test |
+| KEY-008 | WHEN a user follows a scale or progression destination from the circle, THE SYSTEM SHALL preserve the chosen sharp/flat spelling context in the destination selection. | US-002, US-005 | Destination navigation e2e |
+| KEY-009 | THE SYSTEM SHALL initialize circle spelling from the active global preference, SHALL keep later circle-only changes local to the circle workflow without persisting or changing the global setting, and SHALL expose the choice with an accessible name and active-state indication by keyboard and offline at 320 CSS pixels and 200% zoom. | US-005, US-006, US-007 | Keyboard, Axe, isolation, offline, and responsive e2e |
 
 ### Settings and browser persistence
 

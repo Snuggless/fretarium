@@ -271,6 +271,29 @@ export function parseScaleQuery(search: string): ParsedScaleQuery {
   });
 }
 
+export function parseScaleQueryPreference(
+  search: string,
+): AccidentalPreference | undefined {
+  const rawQuery = search.startsWith("?") ? search.slice(1) : search;
+  if (rawQuery.length > MAX_QUERY_LENGTH) {
+    return undefined;
+  }
+
+  const roots = new URLSearchParams(rawQuery).getAll("root");
+  if (roots.length !== 1 || parseRootToken(roots[0] ?? "") === undefined) {
+    return undefined;
+  }
+
+  const root = roots[0] ?? "";
+  if (root.includes("#") || root.includes("\u266f")) {
+    return "sharp";
+  }
+  if (/b|\u266d/u.test(root)) {
+    return "flat";
+  }
+  return undefined;
+}
+
 export function serializeScaleQuery(
   state: ScaleViewState,
   preference: AccidentalPreference,

@@ -2,6 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
 import { cloneState } from "@/lib/state/defaults";
+import { STATE_STORAGE_KEY } from "@/lib/storage/repository";
 import { KEY_STRINGS } from "@/lib/strings/keys";
 
 interface CircleSettings {
@@ -130,7 +131,8 @@ test("navigates the complete key ring with the keyboard", async ({ page }) => {
   });
   await openCircle(page);
 
-  const radios = page.getByRole("radio");
+  const circle = page.getByRole("radiogroup", { name: KEY_STRINGS.ring.label });
+  const radios = circle.getByRole("radio");
   await expect(radios).toHaveCount(24);
 
   const cMajor = page.getByRole("radio", {
@@ -207,7 +209,9 @@ for (const selectedCase of [
     await expectReadableSelectedDial(page);
 
     await selected.press("ArrowRight");
-    const nextSelection = page.getByRole("radio", { checked: true });
+    const nextSelection = page
+      .getByRole("radiogroup", { name: KEY_STRINGS.ring.label })
+      .getByRole("radio", { checked: true });
     await expect(nextSelection).toBeFocused();
     await page.keyboard.press("ArrowLeft");
     await expect(selected).toBeFocused();
@@ -233,6 +237,16 @@ for (const selectedCase of [
     expect(bounds).not.toBeNull();
     expect(bounds?.width).toBeGreaterThanOrEqual(44);
     expect(bounds?.height).toBeGreaterThanOrEqual(44);
+    const spellingOption = page.getByRole("group", {
+      name: KEY_STRINGS.selection.spelling,
+    });
+    const selectedOption = spellingOption.getByRole("radio", {
+      name: selectedCase.accidentalPreference === "sharp" ? "Sharps (♯)" : "Flats (♭)",
+    });
+    await expect(selectedOption).toBeChecked();
+    const optionBounds = await selectedOption.boundingBox();
+    expect(optionBounds?.width).toBeGreaterThanOrEqual(44);
+    expect(optionBounds?.height).toBeGreaterThanOrEqual(44);
 
     const narrowLayout = await page.evaluate(() => ({
       scrollWidth: document.documentElement.scrollWidth,
@@ -255,6 +269,115 @@ for (const selectedCase of [
     await expect(selected).toBeVisible();
   });
 }
+
+test("keeps circle spelling local while carrying it into destinations", async ({
+  page,
+}) => {
+  await openCircle(page, { accidentalPreference: "sharp", theme: "light" });
+  await page.getByRole("radio", { name: "C# major; relative minor A#" }).click();
+
+  const flatSpelling = page.getByRole("radio", { name: "Flats (♭)" });
+  await flatSpelling.click();
+  await expect(flatSpelling).toBeChecked();
+  await expect(
+    page.getByRole("radio", { name: "Db major; relative minor Bb" }),
+  ).toHaveAttribute("aria-checked", "true");
+  await expect(page.getByRole("heading", { level: 2, name: "Db major" })).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Relative minor Bb minor" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("table", { name: "Diatonic triads in Db major" }),
+  ).toBeVisible();
+  await expect
+    .poll(() =>
+      page.evaluate(
+        (key) =>
+          JSON.parse(localStorage.getItem(key) ?? "{}").settings?.accidentalPreference,
+        STATE_STORAGE_KEY,
+      ),
+    )
+    .toBe("sharp");
+
+  const progression = await followAndVerify(
+    page,
+    page.getByRole("link", {
+      name: /Open Db major with the I–V–vi–IV progression template/u,
+    }),
+    /\/chords\/$/u,
+  );
+  expect(progression.searchParams.get("key")).toBe("Db");
+  await expect(
+    page
+      .getByRole("group", { name: "Note spelling" })
+      .getByRole("radio", { name: "Flats" }),
+  ).toBeChecked();
+  await expect(page.getByRole("combobox", { name: "Key", exact: true })).toHaveValue(
+    "1",
+  );
+  expect(
+    await page.evaluate(
+      (key) =>
+        JSON.parse(localStorage.getItem(key) ?? "{}").settings?.accidentalPreference,
+      STATE_STORAGE_KEY,
+    ),
+  ).toBe("sharp");
+  const progressionSpelling = page.getByRole("group", { name: "Note spelling" });
+  await progressionSpelling.getByRole("radio", { name: "Sharps" }).click();
+  await expect.poll(() => new URL(page.url()).searchParams.get("key")).toBe("C#");
+  await page.reload();
+  await expect(
+    page
+      .getByRole("group", { name: "Note spelling" })
+      .getByRole("radio", { name: "Sharps" }),
+  ).toBeChecked();
+
+  await openCircle(page);
+  await expect(page.getByRole("radio", { name: "Sharps (♯)" })).toBeChecked();
+  await page.getByRole("radio", { name: "C# major; relative minor A#" }).click();
+  await page.getByRole("radio", { name: "Flats (♭)" }).click();
+  const scale = await followAndVerify(
+    page,
+    page.getByRole("link", { name: /Open Db major scale/u }),
+    /\/scales\/$/u,
+  );
+  expect(scale.searchParams.get("root")).toBe("Db");
+  await expect(
+    page.getByRole("group", { name: "Spelling" }).getByRole("radio", { name: "Flats" }),
+  ).toBeChecked();
+  await expect(page.locator("#root-select")).toHaveValue("1");
+  expect(
+    await page.evaluate(
+      (key) =>
+        JSON.parse(localStorage.getItem(key) ?? "{}").settings?.accidentalPreference,
+      STATE_STORAGE_KEY,
+    ),
+  ).toBe("sharp");
+  const scaleSpelling = page.getByRole("group", { name: "Spelling" });
+  const sharpScaleSpelling = scaleSpelling.getByRole("radio", { name: "Sharps" });
+  await sharpScaleSpelling.focus();
+  await sharpScaleSpelling.press(" ");
+  await expect.poll(() => new URL(page.url()).searchParams.get("root")).toBe("C#");
+  await page.reload();
+  await expect(
+    page
+      .getByRole("group", { name: "Spelling" })
+      .getByRole("radio", { name: "Sharps" }),
+  ).toBeChecked();
+
+  await openCircle(page);
+  await expect(page.getByRole("radio", { name: "Sharps (♯)" })).toBeChecked();
+  await page.reload();
+  await expect(page.locator("#main-content")).toHaveAttribute("aria-busy", "false");
+  await expect(page.getByRole("radio", { name: "Sharps (♯)" })).toBeChecked();
+  expect(
+    await page.evaluate(
+      (key) =>
+        JSON.parse(localStorage.getItem(key) ?? "{}").settings?.accidentalPreference,
+      STATE_STORAGE_KEY,
+    ),
+  ).toBe("sharp");
+});
 
 test("links the selected key to every progression template and its scale", async ({
   page,

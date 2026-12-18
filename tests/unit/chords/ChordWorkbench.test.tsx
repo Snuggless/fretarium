@@ -25,6 +25,41 @@ async function waitForHydration() {
 describe("Chord workbench", () => {
   beforeEach(() => {
     window.localStorage.clear();
+    window.history.replaceState(null, "", "/");
+  });
+
+  it("keeps a flat launch context local while saving it in the progression snapshot", async () => {
+    const user = userEvent.setup();
+    window.history.replaceState(
+      null,
+      "",
+      "/chords/?key=Db&mode=major&template=I-V-vi-IV",
+    );
+    renderWorkbench();
+    await waitForHydration();
+
+    await waitFor(() =>
+      expect(screen.getByRole("radio", { name: "Flats" })).toBeChecked(),
+    );
+    await waitFor(() =>
+      expect(
+        screen.getByRole("list", { name: "Progression chord order" }).children,
+      ).toHaveLength(4),
+    );
+    await user.click(screen.getByRole("button", { name: "Save progression" }));
+
+    await waitFor(() => {
+      const state = JSON.parse(
+        window.localStorage.getItem("fretarium:state") ?? "{}",
+      ) as {
+        settings: { accidentalPreference: string };
+        progressions: Array<{
+          settingsSnapshot: { accidentalPreference: string };
+        }>;
+      };
+      expect(state.settings.accidentalPreference).toBe("sharp");
+      expect(state.progressions[0]?.settingsSnapshot.accidentalPreference).toBe("flat");
+    });
   });
 
   it("offers all roots and qualities, edits order, and persists a selected voicing", async () => {
