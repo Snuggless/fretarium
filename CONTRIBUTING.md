@@ -85,6 +85,29 @@ NEXT_PUBLIC_BASE_PATH=/fretarium npm run validate:static
 NEXT_PUBLIC_BASE_PATH=/fretarium npm run e2e
 ```
 
+Run the repository hygiene gate before review with:
+
+```bash
+node scripts/check-repo-hygiene.mjs
+```
+
+The checker audits Git's index, not untracked or ignored build output. Stage
+new and modified files before the local check so it evaluates the same blobs
+that a pull request will publish. It rejects unreviewed file types, unsafe Git
+modes, invalid text encoding or line endings, and mutable GitHub Actions
+references.
+
+To add a file format or new extensionless path, update the allowlist in
+`scripts/check-repo-hygiene.mjs` only after reviewing its licensing, tooling,
+binary/text treatment, and delivery impact. Keep `.gitattributes` consistent
+with that treatment and add a focused checker test. Adding a format is a
+policy decision, not an automatic escape hatch for a failing check.
+
+The importable `.github/rulesets/main-protection.json` requires `quality`,
+`no-merge`, and `hygiene`. Changing that file does not update GitHub by itself;
+a repository administrator must apply the ruleset for branch enforcement to
+take effect.
+
 For focused INP benchmark validation, run `npm run e2e:performance`. It skips
 the functional project dependencies and uses one worker. The normal
 `npm run e2e` command still runs the complete functional matrix before the
@@ -105,7 +128,7 @@ is present and reruns on label changes and normal pull-request updates. Remove
 the label to rerun the check successfully for the same head without adding a
 new commit.
 
-The default-branch ruleset requires both `quality` and `no-merge` to pass.
+The default-branch ruleset requires `quality`, `no-merge`, and `hygiene` to pass.
 `.github/rulesets/main-protection.json` is the committed configuration source;
 changing that file alone does not update GitHub's active ruleset. Repository
 admins must apply required-check changes to the active `Protect main` ruleset

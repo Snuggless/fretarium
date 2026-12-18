@@ -617,6 +617,25 @@ check while the active default-branch ruleset requires both `quality` and
   committed and live ruleset inspection, and a real pull-request label
   add/remove test with the same head SHA.
 
+## Phase 17 - Consolidated repository hygiene
+
+**Phase acceptance.** Git-tracked content, action references, and required
+status policy are checked by one fast local and CI-owned gate.
+
+### T-035 - Enforcing repository hygiene
+
+- **Description:** Add explicit Git attribute normalization, a dependency-free
+  index/blob checker, focused negative fixtures, immutable GitHub Actions refs,
+  a dedicated hygiene workflow, and the corresponding required ruleset status.
+- **Expected outcome:** Unreviewed extensions and modes, invalid text blobs,
+  and mutable action refs fail locally and in CI without inspecting ignored
+  generated output or requiring application dependencies.
+- **Dependencies:** T-005.
+- **Requirement IDs:** OSS-018, OSS-019, OSS-020, OSS-021.
+- **Verification:** Focused Vitest fixtures for every failure class, direct
+  fresh-checkout checker runs, workflow/ruleset inspection, action-pin audit,
+  formatting, lint, type-check, and unit-test coverage.
+
 ## Cross-phase risk gates
 
 | Gate | Owner evidence | Blocks |
@@ -634,6 +653,7 @@ check while the active default-branch ruleset requires both `quality` and
 | Requirement group | Primary task IDs |
 |---|---|
 | BRD-001, OSS-001 through OSS-017 | T-000, T-001, T-002, T-005, T-028, T-029, T-034 |
+| OSS-018 through OSS-021 | T-035 |
 | ARC-001 through ARC-003, ARC-006, I18N-001 | T-003 |
 | ARC-004 through ARC-008, ARC-011 through ARC-012 | T-004 |
 | ARC-009 through ARC-010, ARC-013 | T-005 |
@@ -720,3 +740,4 @@ into signoff.
 | T-032 | Complete — capability-gated native scale sharing, accessible statuses, and copy fallback |
 | T-033 | Complete — progression sharp/flat control with data-preservation and responsive accessibility coverage |
 | T-034 | Complete — No Merge label workflow and required default-branch check |
+| T-035 | Complete — consolidated Git, text, action-ref, workflow, and ruleset hygiene |
