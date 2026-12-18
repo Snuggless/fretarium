@@ -4,6 +4,10 @@ import { beforeEach, describe, expect, it } from "vitest";
 
 import { AppStateProvider } from "@/components/app/AppStateProvider";
 import { ChordsWorkbench } from "@/components/chords/ChordsWorkbench";
+import { SavedProgressionView } from "@/components/chords/SavedProgressionView";
+import { createProgressionChord } from "@/lib/progressions";
+import { cloneState } from "@/lib/state/defaults";
+import { generateChordVoicings } from "@/lib/theory";
 
 function renderWorkbench() {
   return render(
@@ -117,13 +121,201 @@ describe("Chord workbench", () => {
     });
 
     await user.click(screen.getByRole("button", { name: "New progression" }));
-    await user.click(screen.getByRole("button", { name: "Open progression" }));
+    await user.click(screen.getByRole("button", { name: "View progression" }));
+    await user.click(screen.getByRole("button", { name: "Edit progression" }));
     expect(
       within(screen.getByRole("list", { name: "Progression chord order" })).getByText(
         "Saved voicing",
       ),
     ).toBeInTheDocument();
   });
+
+  it("views saved shapes in order without changing a draft or the saved record", async () => {
+    const user = userEvent.setup();
+    const state = cloneState();
+    const snapshot = structuredClone(state.settings);
+    snapshot.tuning = {
+      ...snapshot.tuning,
+      id: "custom",
+      label: "Custom low D",
+      strings: [
+        {
+          pitchClass: 2,
+          octave: 2,
+          spelling: { letter: "D", accidental: "natural", octave: 2 },
+        },
+        ...snapshot.tuning.strings.slice(1),
+      ],
+    };
+    const first = createProgressionChord(0, "maj", "saved-first");
+    const second = createProgressionChord(7, "maj", "saved-second");
+    const third = createProgressionChord(9, "min", "saved-third");
+    const generated = generateChordVoicings(first.chord, {
+      ...snapshot,
+      maxFret: 24,
+    });
+    expect(generated.ok).toBe(true);
+    if (!generated.ok || generated.value[0] === undefined) {
+      throw new Error("Expected a C major voicing fixture");
+    }
+    state.progressions = [
+      {
+        id: "saved-progression",
+        name: "Saved shapes",
+        chords: [
+          { ...first, selectedVoicingId: generated.value[0].id },
+          second,
+          { ...third, selectedVoicingId: "unavailable-shape" },
+        ],
+        settingsSnapshot: snapshot,
+        updatedAt: "2026-01-01T00:00:00.000Z",
+      },
+    ];
+    state.settings.capoFret = 2;
+    window.localStorage.setItem("fretarium:state", JSON.stringify(state));
+    renderWorkbench();
+    await waitForHydration();
+    await user.click(screen.getByRole("button", { name: "Add chord" }));
+    await user.clear(screen.getByLabelText("Progression name"));
+    await user.type(screen.getByLabelText("Progression name"), "Working draft");
+    const before = window.localStorage.getItem("fretarium:state");
+
+    await user.click(screen.getByRole("button", { name: "View progression" }));
+    const savedChords = screen.getByRole("list", { name: "Saved progression chords" });
+    const cards = Array.from(savedChords.children);
+    expect(
+      cards.map((card) => within(card as HTMLElement).getByRole("heading").textContent),
+    ).toEqual(["1. C Major", "2. G Major", "3. A Minor"]);
+    expect(screen.getByText(/saved tuning or capo differs/i)).toBeInTheDocument();
+    expect(screen.getByText(/Custom low D/)).toHaveTextContent("D2");
+    expect(
+      within(cards[1] as HTMLElement).getByText("No voicing selected"),
+    ).toBeInTheDocument();
+    await within(cards[0] as HTMLElement).findByRole("img", {
+      name: /Saved chord 1: C Major/,
+    });
+    const firstCard = within(cards[0] as HTMLElement);
+    expect(firstCard.getByText("Base fret")).not.toBeVisible();
+    await user.click(firstCard.getByText("Voicing details"));
+    expect(firstCard.getByText("Base fret")).toBeVisible();
+    expect(firstCard.getByText("String actions, low to high")).toBeVisible();
+    await user.click(firstCard.getByText("String actions, low to high"));
+    expect(firstCard.getByText("String 1", { exact: true })).toBeVisible();
+    expect(
+      await within(cards[2] as HTMLElement).findByText(/cannot be resolved/),
+    ).toBeInTheDocument();
+    expect(window.localStorage.getItem("fretarium:state")).toBe(before);
+    expect(screen.getByLabelText("Progression name")).toHaveValue("Working draft");
+
+    await user.click(screen.getByRole("button", { name: "Edit progression" }));
+    expect(screen.getByText(/replace your unsaved working progression/)).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Keep working" }));
+    expect(screen.getByRole("button", { name: "Edit progression" })).toHaveFocus();
+    expect(screen.getByLabelText("Progression name")).toHaveValue("Working draft");
+    await user.click(screen.getByRole("button", { name: "Edit progression" }));
+    await user.click(screen.getByRole("button", { name: "Discard changes and edit" }));
+    expect(screen.getByLabelText("Progression name")).toHaveValue("Saved shapes");
+    expect(screen.getByLabelText("Root")).toHaveFocus();
+    expect(
+      screen.getByRole("list", { name: "Progression chord order" }).children,
+    ).toHaveLength(3);
+    expect(window.localStorage.getItem("fretarium:state")).toBe(before);
+  }, 15_000);
+
+  it("shows all 256 saved chords without requiring voicing selections", async () => {
+    const user = userEvent.setup();
+    const state = cloneState();
+    state.progressions = [
+      {
+        id: "long-progression",
+        name: "Long progression",
+        chords: Array.from({ length: 256 }, (_, index) =>
+          createProgressionChord(0, "maj", `long-${index}`),
+        ),
+        settingsSnapshot: structuredClone(state.settings),
+        updatedAt: "2026-01-01T00:00:00.000Z",
+      },
+    ];
+    window.localStorage.setItem("fretarium:state", JSON.stringify(state));
+    renderWorkbench();
+    await waitForHydration();
+    await user.click(screen.getByRole("button", { name: "View progression" }));
+    const chords = screen.getByRole("list", { name: "Saved progression chords" });
+    expect(chords.children).toHaveLength(256);
+    expect(
+      within(chords).getByRole("heading", { name: "256. C Major" }),
+    ).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Close progression view" }));
+    expect(
+      screen.queryByRole("list", { name: "Saved progression chords" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("preserves an unsaved draft name when the active saved progression is renamed", async () => {
+    const user = userEvent.setup();
+    renderWorkbench();
+    await waitForHydration();
+    await user.click(screen.getByRole("button", { name: "Add chord" }));
+    const name = screen.getByLabelText("Progression name");
+    await user.clear(name);
+    await user.type(name, "Saved name");
+    await user.click(screen.getByRole("button", { name: "Save progression" }));
+
+    await user.click(screen.getByRole("button", { name: "View progression" }));
+    await user.click(screen.getByRole("button", { name: "Rename progression" }));
+    let savedName = screen.getByLabelText("Saved progression name");
+    await user.clear(savedName);
+    await user.type(savedName, "Renamed saved progression");
+    await user.click(screen.getByRole("button", { name: "Save name" }));
+    expect(name).toHaveValue("Renamed saved progression");
+
+    await user.clear(name);
+    await user.type(name, "Unsaved draft");
+    await user.click(screen.getByRole("button", { name: "Rename progression" }));
+    savedName = screen.getByLabelText("Saved progression name");
+    await user.clear(savedName);
+    await user.type(savedName, "Latest saved name");
+    await user.click(screen.getByRole("button", { name: "Save name" }));
+
+    expect(name).toHaveValue("Unsaved draft");
+    expect(
+      screen.getByRole("heading", { name: "Latest saved name" }),
+    ).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Edit progression" }));
+    expect(screen.getByText(/replace your unsaved working progression/)).toBeVisible();
+  });
+
+  it.each(["constructor", "toString", "__proto__"])(
+    "shows a pending state for the valid chord ID %s",
+    async (chordId) => {
+      const state = cloneState();
+      const chord = createProgressionChord(0, "maj", chordId);
+      const generated = generateChordVoicings(chord.chord, {
+        ...state.settings,
+        maxFret: 24,
+      });
+      if (!generated.ok || generated.value[0] === undefined) {
+        throw new Error("Expected a C major voicing fixture");
+      }
+      render(
+        <SavedProgressionView
+          settings={state.settings}
+          progression={{
+            id: "prototype-test",
+            name: "Prototype test",
+            chords: [{ ...chord, selectedVoicingId: generated.value[0].id }],
+            settingsSnapshot: state.settings,
+            updatedAt: "2026-01-01T00:00:00.000Z",
+          }}
+        />,
+      );
+
+      expect(screen.getByText("Resolving saved voicing…")).toBeInTheDocument();
+      expect(
+        await screen.findByRole("img", { name: /Saved chord 1: C Major/ }),
+      ).toBeInTheDocument();
+    },
+  );
 
   it("renames, reorders, replaces, removes, and confirms deletion inline", async () => {
     const user = userEvent.setup();

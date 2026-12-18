@@ -144,6 +144,28 @@ export const CHORD_STRINGS = {
     reorder: "Reorder saved progressions with the move buttons.",
     rename: "Rename progression",
     reopen: "Open progression",
+    view: "View progression",
+    closeView: "Close progression view",
+    edit: "Edit progression",
+    chordList: "Saved progression chords",
+    chordHeading: (position: number, label: string) => `${position}. ${label}`,
+    diagramLabel: (position: number, label: string) =>
+      `Saved chord ${position}: ${label}`,
+    details: "Voicing details",
+    viewContext: (tuning: string, capo: number) =>
+      `Saved instrument: ${tuning}; ${capo === 0 ? "no capo" : `capo at fret ${capo}`}.`,
+    tuningNotes: (notes: string) => `Strings, low to high: ${notes}.`,
+    contextMismatch:
+      "The saved tuning or capo differs from your current settings. These shapes use the saved instrument settings, not the current ones.",
+    resolving: "Resolving saved voicing…",
+    unavailable:
+      "The selected voicing cannot be resolved with this progression's saved instrument settings. Its selection remains unchanged.",
+    resolveError:
+      "The selected voicing could not be generated. Its selection remains unchanged.",
+    confirmEdit:
+      "Opening this progression for editing will replace your unsaved working progression.",
+    confirmEditAction: "Discard changes and edit",
+    cancelEdit: "Keep working",
     moveEarlier: "Move saved progression earlier",
     moveLater: "Move saved progression later",
     delete: "Delete progression",
