@@ -38,6 +38,41 @@ Playwright coverage for user flows, keyboard behavior, mobile layout, and
 same-origin requests. For pure theory changes, include golden and negative
 fixtures rather than relying on a UI test.
 
+### Custom-tuning validation fixture
+
+Use the canonical theory exports when documenting or testing custom tunings:
+
+```ts
+import {
+  createCustomTuning,
+  type NoteEvent,
+  type TheoryResult,
+  type Tuning,
+} from "@/lib/theory";
+
+const noteStrings = ["D2", "A2", "D3", "G3", "B3", "D4"] as const;
+const result: TheoryResult<Tuning> = createCustomTuning(noteStrings);
+if (!result.ok) {
+  throw new Error("Expected the documented custom tuning to be valid.");
+}
+
+const tuning: Tuning = result.value;
+const strings: readonly NoteEvent[] = tuning.strings;
+const invalidResult: TheoryResult<Tuning> = createCustomTuning([
+  "D10",
+  ...noteStrings.slice(1),
+]);
+```
+
+The array and resulting string entries are ordered from the physical low
+string to the physical high string, so index `0` is the physical low string.
+The valid result must contain six canonical `NoteEvent` values in that same
+order. Changing the first entry to `D10` produces an `out-of-range` error at
+`tuning.strings[0].octave` with the message
+`Note octave must be an integer from 0 through 9.`. Keep these expectations
+covered by the maintained
+[`pitch-tuning.test.ts`](tests/unit/theory/pitch-tuning.test.ts) assertions.
+
 Before a review, run:
 
 ```bash
