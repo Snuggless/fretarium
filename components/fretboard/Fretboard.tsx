@@ -243,6 +243,17 @@ export function Fretboard({
                   }
                   aria-pressed={onNoteSelect ? actionState === "selected" : undefined}
                   onClick={onNoteSelect ? () => onNoteSelect(note) : undefined}
+                  onFocus={
+                    onNoteSelect
+                      ? (event) =>
+                          event.currentTarget.setAttribute("data-focused", "true")
+                      : undefined
+                  }
+                  onBlur={
+                    onNoteSelect
+                      ? (event) => event.currentTarget.removeAttribute("data-focused")
+                      : undefined
+                  }
                   onKeyDown={
                     onNoteSelect ? (event) => activate(event, note) : undefined
                   }

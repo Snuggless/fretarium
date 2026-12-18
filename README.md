@@ -2,7 +2,7 @@
 
 ![Fretarium banner showing a stylized six-string fretboard](docs/assets/fretarium-banner.svg)
 
-[![Quality](https://github.com/Snuggless/fretarium/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Snuggless/fretarium/actions/workflows/ci.yml)
+[![Code quality](https://github.com/Snuggless/fretarium/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Snuggless/fretarium/actions/workflows/ci.yml)
 [![Deploy Pages](https://github.com/Snuggless/fretarium/actions/workflows/pages.yml/badge.svg?branch=main)](https://github.com/Snuggless/fretarium/actions/workflows/pages.yml)
 [![Live site](https://img.shields.io/badge/live_site-open-1f6feb)](https://fretarium.com/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-2ea043)](LICENSE)

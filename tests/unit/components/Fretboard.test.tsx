@@ -166,4 +166,31 @@ describe("Fretboard", () => {
       ).toBeInTheDocument();
     },
   );
+
+  it("tracks keyboard focus on interactive SVG notes", () => {
+    render(
+      <Fretboard
+        tuning={tuning}
+        capoFret={0}
+        startFret={5}
+        endFret={8}
+        handedness="right"
+        notes={[note]}
+        labelMode="note"
+        rootPitchClass={9}
+        ariaLabel="Interactive note focus"
+        id="interactive-focus"
+        onNoteSelect={vi.fn()}
+      />,
+    );
+    const target = screen.getByRole("button", {
+      name: "A on string 1, fret 5, root",
+    });
+
+    fireEvent.focus(target);
+    expect(target).toHaveAttribute("data-focused", "true");
+
+    fireEvent.blur(target);
+    expect(target).not.toHaveAttribute("data-focused");
+  });
 });

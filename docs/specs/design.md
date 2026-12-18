@@ -198,20 +198,23 @@ The PR CI workflow runs checkout, setup-node, dependency install, lint,
 type-check, unit test with coverage, static build, static artifact validation,
 dependency review, and Playwright. The `main` deploy workflow additionally uses
 `actions/configure-pages`, `actions/upload-pages-artifact`, and
-`actions/deploy-pages` with least-privilege permissions.
+`actions/deploy-pages` with least-privilege permissions. A separate
+dependency-free hygiene workflow runs on pull requests, pushes to `main`, and
+manual dispatch. It audits Git index paths and modes, indexed text blobs, and
+workflow action refs from one repository-owned Node script.
 
 ### Default-branch governance
 
 The importable ruleset at `.github/rulesets/main-protection.json` targets the
 default branch by ref name. It requires a pull request, one approving review,
 resolved review conversations, a branch current with the base, and the
-`quality` and `no-merge` checks. A push to an approved pull request dismisses
-the approval, and force pushes and branch deletion are blocked.
+`quality`, `no-merge`, and `hygiene` checks. A push to an approved pull request
+dismisses the approval, and force pushes and branch deletion are blocked.
 
-The required `Quality / quality` workflow job remains atomic for every existing
-format, lint, type, test, export, and browser step. Dependency review runs only
-for pull-request events inside that same job and rejects newly introduced
-high-severity vulnerabilities and GPL/AGPL licenses.
+The required `Code quality / quality` workflow job remains atomic for every
+existing format, lint, type, test, export, and browser step. Dependency review
+runs only for pull-request events inside that same job and rejects newly
+introduced high-severity vulnerabilities and GPL/AGPL licenses.
 
 The separate `No Merge / no-merge` workflow reads labels from
 `pull_request` event data and performs no checkout or API request. It runs for
@@ -219,6 +222,10 @@ normal pull-request updates plus label addition and removal, failing with an
 actionable annotation when the exact `No Merge` label is present. A per-pull-
 request concurrency group cancels stale label-state runs. The lightweight job
 therefore passes immediately after the label is removed without a new commit.
+
+The `Repository hygiene / hygiene` job is a separate fast policy check for file
+and action-reference defects, so those failures do not wait behind the
+application quality chain.
 
 The committed ruleset and the active GitHub ruleset are both required
 configuration surfaces. Maintainers must update the active ruleset after
@@ -1270,11 +1277,11 @@ infrastructure, and cache generation must be base-path aware.
 **Review.** Reassess if the generated precache exceeds the documented size
 budget or a future Next release changes export layout.
 
-### Decision 7 - Protected pull requests and atomic quality - 2026-12-10
+### Decision 7 - Protected pull requests and required checks - 2026-12-10
 
-**Decision.** Require one approving review and the `quality` check for the
-default branch, with stale approvals dismissed and no bypass in the committed
-ruleset.
+**Decision.** Require one approving review plus the atomic `quality`, label-aware
+`no-merge`, and fast `hygiene` checks for the default branch, with stale
+approvals dismissed and no bypass in the committed ruleset.
 
 **Context.** Required quality steps already run together, but `main` has no
 ruleset and the repository must reject direct or unreviewed updates.
@@ -1286,9 +1293,11 @@ Requiring Code Owner review cannot be satisfied by a sole Code Owner approving
 their own work. Re-running the full quality workflow for label changes is
 unnecessary and expensive.
 
-**Rationale.** One stable required check covers the full quality chain, while
-one general eligible review supports maintainers and trusted contributors
-without defining a bypass in the committed configuration.
+**Rationale.** One stable required check covers the full quality chain, a
+separate label check captures non-code merge holds, a lightweight hygiene check
+exposes repository-policy failures early, and one general eligible review
+supports maintainers and trusted contributors without defining a bypass in the
+committed configuration.
 
 **Impact.** A second eligible reviewer must exist before pull requests can
 merge. Dependency changes add security and license review to the critical
@@ -1347,6 +1356,34 @@ committed and live required-check configurations. A missing or failed
 
 **Review.** Reassess if GitHub supports a native label condition in repository
 rulesets or if repository merge governance moves to a different policy system.
+
+### Decision 10 - Git-index repository hygiene - 2026-12-18
+
+**Decision.** Use one dependency-free Node checker against Git index entries and
+blob objects, with a small dedicated workflow and an explicit allowlist.
+
+**Context.** Editor settings do not guarantee committed encoding or modes, and
+mutable action tags can change after a workflow is reviewed. A broad directory
+walk would inspect ignored generated output and become platform-dependent.
+
+**Options.** Duplicated shell commands are harder to run consistently. A new
+third-party scanner adds dependency and service-review scope. A committed
+Node/Git checker is local, deterministic, and cross-platform at the repository
+scale.
+
+**Rationale.** The Git index is the source of truth for what a commit publishes;
+the checker can therefore share one policy between contributor machines and
+CI while excluding generated files. An allowlist forces licensing, tooling,
+and static-delivery review before a new format enters version control.
+
+**Impact.** New file types and extensionless paths require an intentional policy
+and fixture update. Workflow action refs must remain full commit SHAs, while
+Dependabot continues weekly update proposals. PNG remains the only tracked
+binary format; SVG and source/configuration/documentation formats remain text.
+
+**Review.** Reassess if the repository gains a second binary class, a reusable
+workflow policy, or enough tracked content that one-pass Git blob retrieval
+needs a streaming implementation.
 
 ## Requirement coverage
 

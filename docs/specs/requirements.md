@@ -80,6 +80,10 @@ make otherwise unbounded requests testable.
 | OSS-015 | WHEN a pull request carries the `No Merge` label, THE SYSTEM SHALL fail a clearly named merge-block check; WHEN that label is added or removed, THE SYSTEM SHALL rerun the check for the current pull-request head. | US-008 | Pull-request label transition test without a new commit |
 | OSS-016 | WHILE branch protection is active, THE SYSTEM SHALL require the `no-merge` check alongside the `quality` check before merge. | US-008 | Committed and live ruleset inspection |
 | OSS-017 | THE SYSTEM SHALL document how maintainers apply, remove, verify, and preserve the `No Merge` merge block. | US-008 | Contributor documentation review |
+| OSS-018 | WHEN repository hygiene is checked, THE SYSTEM SHALL audit Git-tracked index blobs while excluding untracked and ignored generated output. | US-008 | Fresh-checkout positive and ignored-output fixture |
+| OSS-019 | IF a tracked entry uses an unreviewed path or mode, invalid UTF-8, a BOM, CRLF, or a missing final newline, THEN THE SYSTEM SHALL reject the repository hygiene check with a visible diagnostic. | US-008 | Negative checker fixture matrix |
+| OSS-020 | WHEN a non-local GitHub Actions `uses:` reference is evaluated, THE SYSTEM SHALL accept it only when its ref is a full lowercase 40-character commit SHA. | US-008 | Workflow policy fixtures and workflow audit |
+| OSS-021 | WHEN a change targets the default branch, THE SYSTEM SHALL require the atomic `quality`, label-aware `no-merge`, and `hygiene` checks before merge. | US-008 | Ruleset inspection and protected-merge test |
 
 ### Application and static-delivery architecture
 
