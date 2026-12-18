@@ -3,9 +3,9 @@
 import type { KeyboardEvent } from "react";
 
 import type { Barre, FretboardNote, StringAction, Tuning } from "@/lib/theory";
-import { FRETBOARD_STRINGS } from "@/lib/strings/fretboard";
+import { FRETBOARD_STRINGS, type FretboardActionState } from "@/lib/strings/fretboard";
 
-export type FretboardMarkerState = "selected" | "correct" | "incorrect" | "root";
+export type FretboardMarkerState = FretboardActionState | "root";
 
 export interface FretboardStateMarker {
   stringIndex: number;
@@ -96,6 +96,14 @@ export function Fretboard({
   const stateMap = new Map(
     states.map((marker) => [`${marker.stringIndex}:${marker.fret}`, marker.state]),
   );
+  const stateFor = (note: FretboardNote) => {
+    const markerState = stateMap.get(`${note.stringIndex}:${note.fret}`);
+    return {
+      actionState: markerState === "root" ? undefined : markerState,
+      isRoot:
+        note.isRoot || note.pitchClass === rootPitchClass || markerState === "root",
+    };
+  };
 
   const activate = (event: KeyboardEvent<SVGGElement>, note: FretboardNote) => {
     if (onNoteSelect && (event.key === "Enter" || event.key === " ")) {
@@ -206,12 +214,11 @@ export function Fretboard({
             )}
 
             {notes.map((note) => {
-              const markerState = stateMap.get(`${note.stringIndex}:${note.fret}`);
-              const isRoot = note.isRoot || note.pitchClass === rootPitchClass;
+              const { actionState, isRoot } = stateFor(note);
               const className = [
                 "fretboard-note",
                 isRoot ? "is-root" : "",
-                markerState ? `is-${markerState}` : "",
+                actionState ? `is-${actionState}` : "",
               ]
                 .filter(Boolean)
                 .join(" ");
@@ -229,9 +236,12 @@ export function Fretboard({
                           spellingLabel(note),
                           note.stringIndex,
                           note.fret,
+                          isRoot,
+                          actionState,
                         )
                       : undefined
                   }
+                  aria-pressed={onNoteSelect ? actionState === "selected" : undefined}
                   onClick={onNoteSelect ? () => onNoteSelect(note) : undefined}
                   onKeyDown={
                     onNoteSelect ? (event) => activate(event, note) : undefined
@@ -251,22 +261,14 @@ export function Fretboard({
                     cy={stringPosition(note.stringIndex)}
                     r={isRoot ? 15 : 13}
                   />
-                  {markerState === "correct" && (
+                  {actionState && (
                     <text
+                      aria-hidden="true"
                       className="fretboard-state-symbol"
                       x={xForFret(note.fret, startFret) + 16}
                       y={stringPosition(note.stringIndex) - 15}
                     >
-                      ✓
-                    </text>
-                  )}
-                  {markerState === "incorrect" && (
-                    <text
-                      className="fretboard-state-symbol"
-                      x={xForFret(note.fret, startFret) + 16}
-                      y={stringPosition(note.stringIndex) - 15}
-                    >
-                      ×
+                      {FRETBOARD_STRINGS.marker[actionState].symbol}
                     </text>
                   )}
                   <text
@@ -312,17 +314,20 @@ export function Fretboard({
               </li>
             ) : null,
           )}
-          {notes.map((note) => (
-            <li key={`${note.stringIndex}:${note.fret}:${note.pitchClass}-list`}>
-              {FRETBOARD_STRINGS.note(
-                note.stringIndex,
-                note.fret,
-                spellingLabel(note),
-                note.isRoot,
-                stateMap.get(`${note.stringIndex}:${note.fret}`),
-              )}
-            </li>
-          ))}
+          {notes.map((note) => {
+            const { actionState, isRoot } = stateFor(note);
+            return (
+              <li key={`${note.stringIndex}:${note.fret}:${note.pitchClass}-list`}>
+                {FRETBOARD_STRINGS.note(
+                  note.stringIndex,
+                  note.fret,
+                  spellingLabel(note),
+                  isRoot,
+                  actionState,
+                )}
+              </li>
+            );
+          })}
         </ul>
       </figcaption>
     </figure>

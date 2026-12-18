@@ -6,6 +6,7 @@ import type {
   TrainerPosition,
   TrainerQuestion,
 } from "@/lib/trainer/model";
+import { FRETBOARD_STRINGS } from "@/lib/strings/fretboard";
 
 export const TRAINER_STRINGS = {
   metadata: {
@@ -90,15 +91,15 @@ export const TRAINER_STRINGS = {
   feedback: {
     selected: "Selected",
     correctAnswer: "Correct answer",
-    selectedShape: "◆",
-    correctShape: "✓",
-    incorrectShape: "×",
+    selectedShape: FRETBOARD_STRINGS.marker.selected.symbol,
+    correctShape: FRETBOARD_STRINGS.marker.correct.symbol,
+    incorrectShape: FRETBOARD_STRINGS.marker.incorrect.symbol,
     correct: "Correct",
     incorrect: "Not yet—compare the marked locations.",
-    correctChoiceBadge: "✓ Correct",
-    selectedCorrectBadge: "◆ ✓ Selected and correct",
-    selectedIncorrectBadge: "◆ × Selected, not correct",
-    shapeKey: "Answer shapes: ◆ selected, ✓ correct, × incorrect.",
+    correctChoiceBadge: `${FRETBOARD_STRINGS.marker.correct.symbol} Correct`,
+    selectedCorrectBadge: `${FRETBOARD_STRINGS.marker.selected.symbol} ${FRETBOARD_STRINGS.marker.correct.symbol} Selected and correct`,
+    selectedIncorrectBadge: `${FRETBOARD_STRINGS.marker.selected.symbol} ${FRETBOARD_STRINGS.marker.incorrect.symbol} Selected, not correct`,
+    shapeKey: `Answer shapes: ${FRETBOARD_STRINGS.marker.selected.symbol} ${FRETBOARD_STRINGS.marker.selected.label}, ${FRETBOARD_STRINGS.marker.correct.symbol} ${FRETBOARD_STRINGS.marker.correct.label}, ${FRETBOARD_STRINGS.marker.incorrect.symbol} ${FRETBOARD_STRINGS.marker.incorrect.label}.`,
   },
   statistics: {
     title: "Practice record",
