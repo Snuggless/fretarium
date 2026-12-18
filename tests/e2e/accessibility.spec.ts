@@ -1,5 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
 import { cloneState } from "@/lib/state/defaults";
 
@@ -11,6 +11,16 @@ const ROUTES = [
   "./circle/",
   "./settings/",
 ];
+
+async function focusFirstTrainerNote(page: Page) {
+  const scrollRegion = page.locator(".fretboard-scroll");
+  await expect(scrollRegion).toBeVisible();
+  await scrollRegion.focus();
+  await page.keyboard.press("Tab");
+  const note = page.locator('.fretboard-note[role="button"]:focus');
+  await expect(note).toHaveCount(1);
+  return note;
+}
 
 for (const theme of ["light", "dark"] as const) {
   test.describe(`WCAG ${theme} theme`, () => {
@@ -83,6 +93,45 @@ for (const theme of ["light", "dark"] as const) {
         .analyze();
       expect(shareResults.violations).toEqual([]);
     });
+
+    test(`trainer note focus and selected state remain accessible at 320px`, async ({
+      page,
+      baseURL,
+    }) => {
+      await page.setViewportSize({ width: 320, height: 740 });
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await page.goto(new URL("./trainer/", baseURL).href);
+      await expect(page.locator("#main-content")).toHaveAttribute("aria-busy", "false");
+
+      const note = await focusFirstTrainerNote(page);
+      const circle = note.locator("circle:not(.fretboard-hit-target)");
+      await expect(note).toBeFocused();
+      const focus = await circle.evaluate((element) => {
+        const style = getComputedStyle(element);
+        return {
+          fill: style.fill,
+          stroke: style.stroke,
+          strokeWidth: Number.parseFloat(style.strokeWidth),
+        };
+      });
+      expect(focus.strokeWidth).toBeGreaterThanOrEqual(5);
+      expect(focus.stroke).not.toBe(focus.fill);
+
+      await page.keyboard.press("Enter");
+      await expect(note).toBeFocused();
+      await expect(note).toHaveAccessibleName(/, selected$/u);
+      await expect(note).toHaveClass(/is-selected/u);
+      await expect(note.locator(".fretboard-state-symbol")).toHaveText("◆");
+      const transitionDuration = await circle.evaluate((element) =>
+        Number.parseFloat(getComputedStyle(element).transitionDuration),
+      );
+      expect(transitionDuration).toBeLessThanOrEqual(0.00001);
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= window.innerWidth,
+        ),
+      ).toBe(true);
+    });
   });
 }
 
@@ -131,15 +180,39 @@ test("keyboard focus and primary touch targets survive a 320px viewport", async 
   expect(layout.undersized).toEqual([]);
 });
 
-test("controls remain reachable at 200% CSS zoom", async ({ baseURL, page }) => {
-  await page.setViewportSize({ width: 640, height: 900 });
-  await page.goto(new URL("./settings/", baseURL).href);
-  await page.evaluate(() => {
-    document.documentElement.style.zoom = "2";
+for (const theme of ["light", "dark"] as const) {
+  test(`controls remain reachable at 200% CSS zoom in ${theme} theme`, async ({
+    baseURL,
+    page,
+  }) => {
+    const state = cloneState();
+    state.settings.theme = theme;
+    await page.addInitScript((serialized) => {
+      localStorage.setItem("fretarium:state", serialized);
+    }, JSON.stringify(state));
+    await page.setViewportSize({ width: 640, height: 900 });
+
+    for (const route of ["./settings/", "./trainer/"]) {
+      await page.goto(new URL(route, baseURL).href);
+      await page.evaluate(() => {
+        document.documentElement.style.zoom = "2";
+      });
+
+      if (route === "./trainer/") {
+        await expect(page.locator("#main-content")).toHaveAttribute(
+          "aria-busy",
+          "false",
+        );
+        const note = await focusFirstTrainerNote(page);
+        await page.keyboard.press("Enter");
+        await expect(note).toHaveAccessibleName(/, selected$/u);
+      }
+
+      const layout = await page.evaluate(() => ({
+        scrollWidth: document.documentElement.scrollWidth,
+        viewportWidth: document.documentElement.clientWidth,
+      }));
+      expect(layout.scrollWidth).toBeLessThanOrEqual(layout.viewportWidth);
+    }
   });
-  const layout = await page.evaluate(() => ({
-    scrollWidth: document.documentElement.scrollWidth,
-    viewportWidth: document.documentElement.clientWidth,
-  }));
-  expect(layout.scrollWidth).toBeLessThanOrEqual(layout.viewportWidth);
-});
+}

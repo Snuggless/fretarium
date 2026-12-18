@@ -114,31 +114,56 @@ describe("Fretboard", () => {
     expect(screen.getByText("String 1, fret 5, A, root.")).toBeInTheDocument();
   });
 
-  it("supports pointer and keyboard selection only in interactive mode", () => {
-    const select = vi.fn();
-    const { container } = render(
-      <Fretboard
-        tuning={tuning}
-        capoFret={0}
-        startFret={5}
-        endFret={8}
-        handedness="right"
-        notes={[note]}
-        labelMode="note"
-        rootPitchClass={9}
-        ariaLabel="Interactive note"
-        id="interactive"
-        states={[{ stringIndex: 0, fret: 5, state: "correct" }]}
-        onNoteSelect={select}
-      />,
-    );
-    const target = screen.getByRole("button", {
-      name: "A on string 1, fret 5",
-    });
+  it.each([
+    ["selected", "◆", 9],
+    ["correct", "✓", 9],
+    ["incorrect", "×", 9],
+    ["root", undefined, -1],
+  ] as const)(
+    "exposes the %s marker and consistent action copy",
+    (state, symbol, rootPitchClass) => {
+      const select = vi.fn();
+      const nonMetadataRoot = { ...note, isRoot: false };
+      const { container } = render(
+        <Fretboard
+          tuning={tuning}
+          capoFret={0}
+          startFret={5}
+          endFret={8}
+          handedness="right"
+          notes={[nonMetadataRoot]}
+          labelMode="note"
+          rootPitchClass={rootPitchClass}
+          ariaLabel="Interactive note"
+          id={`interactive-${state}`}
+          states={[{ stringIndex: 0, fret: 5, state }]}
+          onNoteSelect={select}
+        />,
+      );
+      const stateCopy = state === "root" ? "root" : `root, ${state}`;
+      const target = screen.getByRole("button", {
+        name: `A on string 1, fret 5, ${stateCopy}`,
+      });
 
-    fireEvent.keyDown(target, { key: "Enter" });
-    expect(select).toHaveBeenCalledWith(note);
-    expect(container.querySelector(".is-correct")).toBeInTheDocument();
-    expect(screen.getByText(/String 1, fret 5, A, root, correct/u)).toBeInTheDocument();
-  });
+      expect(target).toHaveAttribute("aria-pressed", String(state === "selected"));
+      expect(
+        container.querySelector(`.is-${state === "root" ? "root" : state}`),
+      ).toBeInTheDocument();
+      const stateSymbol = target.querySelector(".fretboard-state-symbol");
+      if (symbol === undefined) {
+        expect(stateSymbol).not.toBeInTheDocument();
+      } else {
+        expect(stateSymbol).toHaveTextContent(symbol);
+        expect(stateSymbol).toHaveAttribute("aria-hidden", "true");
+      }
+
+      fireEvent.click(target);
+      fireEvent.keyDown(target, { key: "Enter" });
+      expect(select).toHaveBeenCalledTimes(2);
+      expect(select).toHaveBeenCalledWith(nonMetadataRoot);
+      expect(
+        screen.getByText(`String 1, fret 5, A, ${stateCopy}.`),
+      ).toBeInTheDocument();
+    },
+  );
 });
