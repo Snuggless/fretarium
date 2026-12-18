@@ -1,0 +1,36 @@
+name: No Merge
+
+on:
+  pull_request:
+    types:
+      - opened
+      - edited
+      - reopened
+      - synchronize
+      - labeled
+      - unlabeled
+      - ready_for_review
+
+permissions:
+  contents: read
+
+concurrency:
+  group: no-merge-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  no-merge:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Verify pull request is not blocked
+        env:
+          HAS_NO_MERGE_LABEL: ${{ contains(github.event.pull_request.labels.*.name, 'No Merge') }}
+        shell: bash
+        run: |
+          if [[ "$HAS_NO_MERGE_LABEL" == "true" ]]; then
+            echo "::error title=Merge blocked::The exact 'No Merge' label is applied. Remove the label before merging this pull request."
+            exit 1
+          fi
+
+          echo "The 'No Merge' label is absent. This pull request is not blocked by the label."

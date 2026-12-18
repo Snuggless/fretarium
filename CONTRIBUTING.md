@@ -62,6 +62,26 @@ requirement or issue. Do not include generated `out`, coverage, Playwright
 reports, browser traces, tokens, personal data, or secrets. The pull request
 template records the required checks.
 
+## Blocking a merge with a label
+
+Apply the exact `No Merge` label when a pull request must remain open despite
+other passing checks. The `No Merge / no-merge` workflow fails while that label
+is present and reruns on label changes and normal pull-request updates. Remove
+the label to rerun the check successfully for the same head without adding a
+new commit.
+
+The default-branch ruleset requires both `quality` and `no-merge` to pass.
+`.github/rulesets/main-protection.json` is the committed configuration source;
+changing that file alone does not update GitHub's active ruleset. Repository
+admins must apply required-check changes to the active `Protect main` ruleset
+and preserve unrelated active policy and bypass settings.
+
+To verify the merge block on a pull request, confirm that adding `No Merge`
+creates a failed `no-merge` check with the label-removal message. Remove the
+label, confirm that the head SHA did not change, and wait for a fresh successful
+`no-merge` check. Verify the label's exact name, description, color, and the
+active ruleset's required contexts before relying on the block.
+
 ## Good first issues
 
 Issues labelled `good first issue` are intentionally bounded and include a
