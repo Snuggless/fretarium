@@ -205,16 +205,28 @@ dependency review, and Playwright. The `main` deploy workflow additionally uses
 The importable ruleset at `.github/rulesets/main-protection.json` targets the
 default branch by ref name. It requires a pull request, one approving review,
 resolved review conversations, a branch current with the base, and the
-`quality` check. A push to an approved pull request dismisses the approval, and
-force pushes and branch deletion are blocked.
+`quality` and `no-merge` checks. A push to an approved pull request dismisses
+the approval, and force pushes and branch deletion are blocked.
 
-The required check remains a single `Quality / quality` workflow job so every
-existing format, lint, type, test, export, and browser step is atomic for merge
-purposes. Dependency review runs only for pull-request events inside that same
-job and rejects newly introduced high-severity vulnerabilities and GPL/AGPL
-licenses. The ruleset intentionally contains no bypass actors. GitHub does not
-encode an informal "contributor" reviewer class, so the repository must grant
-another trusted user permission to submit an eligible review.
+The required `Quality / quality` workflow job remains atomic for every existing
+format, lint, type, test, export, and browser step. Dependency review runs only
+for pull-request events inside that same job and rejects newly introduced
+high-severity vulnerabilities and GPL/AGPL licenses.
+
+The separate `No Merge / no-merge` workflow reads labels from
+`pull_request` event data and performs no checkout or API request. It runs for
+normal pull-request updates plus label addition and removal, failing with an
+actionable annotation when the exact `No Merge` label is present. A per-pull-
+request concurrency group cancels stale label-state runs. The lightweight job
+therefore passes immediately after the label is removed without a new commit.
+
+The committed ruleset and the active GitHub ruleset are both required
+configuration surfaces. Maintainers must update the active ruleset after
+changing the importable JSON and preserve unrelated active settings, including
+any approved operator bypass actors. The committed ruleset intentionally defines
+no bypass actors. GitHub does not encode an informal "contributor" reviewer
+class, so the repository must grant another trusted user permission to submit
+an eligible review.
 
 README uses a repository-local original SVG banner and badges linking to the
 quality workflow, Pages workflow, deployed site, and MIT licence. The banner
@@ -1260,8 +1272,9 @@ budget or a future Next release changes export layout.
 
 ### Decision 7 - Protected pull requests and atomic quality - 2026-12-10
 
-**Decision.** Require one approving review and the single `quality` check for
-the default branch, with stale approvals dismissed and no ruleset bypass.
+**Decision.** Require one approving review and the `quality` check for the
+default branch, with stale approvals dismissed and no bypass in the committed
+ruleset.
 
 **Context.** Required quality steps already run together, but `main` has no
 ruleset and the repository must reject direct or unreviewed updates.
@@ -1270,11 +1283,12 @@ ruleset and the repository must reject direct or unreviewed updates.
 visibility but weakens atomicity and expands ruleset maintenance. A branch
 protection rule is simpler but less portable than an importable ruleset.
 Requiring Code Owner review cannot be satisfied by a sole Code Owner approving
-their own work.
+their own work. Re-running the full quality workflow for label changes is
+unnecessary and expensive.
 
 **Rationale.** One stable required check covers the full quality chain, while
 one general eligible review supports maintainers and trusted contributors
-without granting a bypass.
+without defining a bypass in the committed configuration.
 
 **Impact.** A second eligible reviewer must exist before pull requests can
 merge. Dependency changes add security and license review to the critical
@@ -1307,6 +1321,32 @@ Search Console and Bing verification and submission remain manual.
 
 **Review.** Reassess when public routes, canonical hosting, social image
 assets, or search-engine guidance changes.
+
+### Decision 9 - Dedicated pull-request label merge guard - 2026-12-18
+
+**Decision.** Require a separate `no-merge` status from a lightweight workflow
+that fails while the exact `No Merge` label is present.
+
+**Context.** A maintainer needs to stop an otherwise ready pull request from
+merging without coupling a label change to a new commit or the complete quality
+matrix. A workflow alone is advisory unless the protected branch requires its
+check.
+
+**Options.** Add `labeled` and `unlabeled` events to the quality workflow and
+reuse `quality`, but that repeats all build and browser checks for metadata
+changes. Use a status-only external service, but that adds credentials and an
+external dependency. A separate pull-request workflow is fast and self-contained.
+
+**Rationale.** The dedicated check evaluates the current event payload, reruns
+for label transitions, produces no application or third-party dependency, and
+provides a stable ruleset context distinct from the atomic quality chain.
+
+**Impact.** Maintainers must preserve the repository label and both the
+committed and live required-check configurations. A missing or failed
+`no-merge` check blocks default-branch merges.
+
+**Review.** Reassess if GitHub supports a native label condition in repository
+rulesets or if repository merge governance moves to a different policy system.
 
 ## Requirement coverage
 

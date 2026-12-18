@@ -76,6 +76,10 @@ make otherwise unbounded requests testable.
 | OSS-011 | THE SYSTEM SHALL document repository health, live deployment, licensing, and visual identity at the top of README. | US-008 | Documentation and asset-link review |
 | OSS-012 | WHEN a change targets the default branch, THE SYSTEM SHALL require a pull request and one approving review before merge. | US-008 | Ruleset inspection and protected-merge test |
 | OSS-013 | WHILE branch protection is active, THE SYSTEM SHALL block force pushes and deletion, resolve review conversations, dismiss stale approvals, and require required checks. | US-008 | Ruleset inspection |
+| OSS-014 | THE SYSTEM SHALL provide an exact `No Merge` repository label with a conspicuous color and description that it blocks merging until removed. | US-008 | Label metadata inspection |
+| OSS-015 | WHEN a pull request carries the `No Merge` label, THE SYSTEM SHALL fail a clearly named merge-block check; WHEN that label is added or removed, THE SYSTEM SHALL rerun the check for the current pull-request head. | US-008 | Pull-request label transition test without a new commit |
+| OSS-016 | WHILE branch protection is active, THE SYSTEM SHALL require the `no-merge` check alongside the `quality` check before merge. | US-008 | Committed and live ruleset inspection |
+| OSS-017 | THE SYSTEM SHALL document how maintainers apply, remove, verify, and preserve the `No Merge` merge block. | US-008 | Contributor documentation review |
 
 ### Application and static-delivery architecture
 

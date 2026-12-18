@@ -596,6 +596,27 @@ responsive.
   persistence reload, offline-compatible static build, 320 CSS-pixel
   no-overflow and 200% zoom checks.
 
+## Phase 16 - Pull-request merge blocking
+
+**Phase acceptance.** Maintainers can apply the exact `No Merge` label to block
+a pull request, remove it without a commit, and observe a fresh passing required
+check while the active default-branch ruleset requires both `quality` and
+`no-merge`.
+
+### T-034 - Requiring the No Merge label check
+
+- **Description:** Create the conspicuous `No Merge` repository label, add a
+  lightweight pull-request workflow that fails on exact label membership and
+  reruns on label and head updates, require its stable `no-merge` check in the
+  committed and active rulesets, and document maintainer operation.
+- **Expected outcome:** A labeled pull request cannot merge; removing the label
+  produces a passing check for the unchanged current head.
+- **Dependencies:** T-005.
+- **Requirement IDs:** OSS-014, OSS-015, OSS-016, OSS-017.
+- **Verification:** Label metadata inspection, formatter and YAML/JSON checks,
+  committed and live ruleset inspection, and a real pull-request label
+  add/remove test with the same head SHA.
+
 ## Cross-phase risk gates
 
 | Gate | Owner evidence | Blocks |
@@ -612,7 +633,7 @@ responsive.
 
 | Requirement group | Primary task IDs |
 |---|---|
-| BRD-001, OSS-001 through OSS-013 | T-000, T-001, T-002, T-005, T-028, T-029 |
+| BRD-001, OSS-001 through OSS-017 | T-000, T-001, T-002, T-005, T-028, T-029, T-034 |
 | ARC-001 through ARC-003, ARC-006, I18N-001 | T-003 |
 | ARC-004 through ARC-008, ARC-011 through ARC-012 | T-004 |
 | ARC-009 through ARC-010, ARC-013 | T-005 |
@@ -698,3 +719,4 @@ into signoff.
 | T-031 | Complete — canonical page metadata, static crawler files, structured data, and export assertions |
 | T-032 | Complete — capability-gated native scale sharing, accessible statuses, and copy fallback |
 | T-033 | Complete — progression sharp/flat control with data-preservation and responsive accessibility coverage |
+| T-034 | Complete — No Merge label workflow and required default-branch check |
