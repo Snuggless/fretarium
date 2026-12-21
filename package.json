@@ -30,7 +30,7 @@
     "validate:static": "node scripts/verify-static-export.mjs"
   },
   "dependencies": {
-    "next": "16.5.1",
+    "next": "16.5.3",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "workbox-window": "7.4.1",
