@@ -770,6 +770,87 @@
   justify-content: flex-end;
 }
 
+.savedView {
+  min-width: 0;
+  grid-column: 1 / -1;
+  padding-top: 16px;
+  border-top: 1px solid var(--rule);
+}
+
+.savedViewHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.savedContext {
+  margin: 12px 0;
+  color: var(--ink-muted);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.savedChordGrid {
+  display: grid;
+  margin: 16px 0 0;
+  padding: 0;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+  align-items: start;
+  gap: 12px;
+  list-style: none;
+}
+
+.savedChordCard {
+  min-width: 0;
+  padding: 10px;
+  border: 1px solid var(--rule);
+  border-radius: 7px;
+  background: var(--paper);
+}
+
+.savedChordCard h4 {
+  margin: 0 0 8px;
+  overflow-wrap: anywhere;
+}
+
+.savedChordCard > p {
+  color: var(--ink-muted);
+  line-height: 1.5;
+}
+
+.savedChordCard :global(.fretboard-svg) {
+  height: auto;
+}
+
+.savedChordCard :global(.fretboard-svg-compact-fit) {
+  max-width: 100%;
+}
+
+.compactDetails {
+  margin-top: 6px;
+}
+
+.compactDetails > summary {
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 6px;
+  color: var(--ink);
+  font-size: 0.8rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.compactDetails > summary::before {
+  content: "+";
+  font-size: 1.1rem;
+}
+
+.compactDetails[open] > summary::before {
+  content: "−";
+}
+
 .renameForm {
   display: grid;
   gap: 10px;

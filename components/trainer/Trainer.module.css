@@ -407,12 +407,19 @@
   r: 22px;
 }
 
-.board :global(.fretboard-note[role="button"]:focus),
+.board :global(.fretboard-note[role="button"]:focus) {
+  outline: none;
+}
+
 .board :global(.fretboard-note[role="button"][data-focused="true"]) {
   outline: none;
 }
 
-.board :global(.fretboard-note[role="button"]:focus circle:not(.fretboard-hit-target)),
+.board :global(.fretboard-note[role="button"]:focus circle:not(.fretboard-hit-target)) {
+  stroke: var(--focus);
+  stroke-width: 5px;
+}
+
 .board
   :global(
     .fretboard-note[role="button"][data-focused="true"]

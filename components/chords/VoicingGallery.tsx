@@ -309,7 +309,6 @@ function VoicingCard({
   voicing,
   onSelect,
 }: VoicingCardProps) {
-  const diagram = createVoicingDiagram(chord, voicing, settings);
   const diagramId = `voicing-${index}-${voicing.id.replaceAll(/[^A-Za-z0-9-]/gu, "-")}`;
   const difficultyLabel = CHORD_STRINGS.difficulty[voicing.difficulty.level];
 
@@ -335,21 +334,44 @@ function VoicingCard({
         )}
       </header>
 
-      <Fretboard
-        tuning={settings.tuning}
-        capoFret={settings.capoFret}
-        startFret={diagram.startFret}
-        endFret={diagram.endFret}
-        handedness={settings.handedness}
-        notes={diagram.notes}
-        chordActions={voicing.strings}
-        labelMode="note"
-        rootPitchClass={chord.root}
-        ariaLabel={CHORD_STRINGS.gallery.cardLabel(chordLabel, index)}
+      <VoicingDetails
+        chord={chord}
+        label={CHORD_STRINGS.gallery.cardLabel(chordLabel, index)}
         id={diagramId}
-        {...(voicing.barre === undefined ? {} : { barre: voicing.barre })}
+        settings={settings}
+        voicing={voicing}
       />
 
+      <button
+        className={`button ${selected ? "button-quiet" : "button-primary"}`}
+        type="button"
+        aria-pressed={selected}
+        onClick={() => onSelect(voicing.id)}
+      >
+        {selected ? CHORD_STRINGS.gallery.selected : CHORD_STRINGS.gallery.select}
+      </button>
+    </article>
+  );
+}
+
+export function VoicingDetails({
+  chord,
+  label,
+  id,
+  settings,
+  voicing,
+  compact = false,
+}: {
+  readonly chord: ChordSpec;
+  readonly label: string;
+  readonly id: string;
+  readonly settings: AppSettings;
+  readonly voicing: ChordVoicing;
+  readonly compact?: boolean;
+}) {
+  const diagram = createVoicingDiagram(chord, voicing, settings);
+  const details = (
+    <>
       <dl className={styles.voicingFacts}>
         <div>
           <dt>{CHORD_STRINGS.gallery.open}</dt>
@@ -421,15 +443,34 @@ function VoicingCard({
           ))}
         </ol>
       </details>
+    </>
+  );
 
-      <button
-        className={`button ${selected ? "button-quiet" : "button-primary"}`}
-        type="button"
-        aria-pressed={selected}
-        onClick={() => onSelect(voicing.id)}
-      >
-        {selected ? CHORD_STRINGS.gallery.selected : CHORD_STRINGS.gallery.select}
-      </button>
-    </article>
+  return (
+    <>
+      <Fretboard
+        tuning={settings.tuning}
+        capoFret={settings.capoFret}
+        startFret={diagram.startFret}
+        endFret={diagram.endFret}
+        handedness={settings.handedness}
+        notes={diagram.notes}
+        chordActions={voicing.strings}
+        labelMode="note"
+        rootPitchClass={chord.root}
+        ariaLabel={label}
+        id={id}
+        compact={compact}
+        {...(voicing.barre === undefined ? {} : { barre: voicing.barre })}
+      />
+      {compact ? (
+        <details className={styles.compactDetails}>
+          <summary>{CHORD_STRINGS.saved.details}</summary>
+          {details}
+        </details>
+      ) : (
+        details
+      )}
+    </>
   );
 }

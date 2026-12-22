@@ -26,6 +26,7 @@ export interface FretboardProps {
   rootPitchClass: number;
   ariaLabel: string;
   id: string;
+  compact?: boolean;
   states?: readonly FretboardStateMarker[];
   onNoteSelect?: (note: FretboardNote) => void;
 }
@@ -81,6 +82,7 @@ export function Fretboard({
   rootPitchClass,
   ariaLabel,
   id,
+  compact = false,
   states = [],
   onNoteSelect,
 }: FretboardProps) {
@@ -89,6 +91,7 @@ export function Fretboard({
   const fretCount = endFret - startFret + 1;
   const width = Math.max(430, LEFT + fretCount * FRET_WIDTH + 34);
   const height = TOP * 2 + (tuning.strings.length - 1) * STRING_GAP + 28;
+  const compactDisplay = compact && onNoteSelect === undefined;
   const stringPosition = (stringIndex: number) =>
     TOP +
     (handedness === "left" ? tuning.strings.length - 1 - stringIndex : stringIndex) *
@@ -121,10 +124,14 @@ export function Fretboard({
         aria-label={FRETBOARD_STRINGS.scroll(ariaLabel)}
       >
         <svg
-          className="fretboard-svg"
+          className={
+            compactDisplay && fretCount <= 4
+              ? "fretboard-svg fretboard-svg-compact-fit"
+              : "fretboard-svg"
+          }
           viewBox={`0 0 ${width} ${height}`}
-          width={width}
-          height={height}
+          width={compactDisplay ? Math.ceil(width * 0.55) : width}
+          height={compactDisplay ? Math.ceil(height * 0.55) : height}
           role={onNoteSelect ? "group" : "img"}
           aria-labelledby={`${titleId} ${descriptionId}`}
         >
